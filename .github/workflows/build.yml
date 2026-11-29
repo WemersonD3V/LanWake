@@ -45,18 +45,26 @@ jobs:
           cd iosApp && xcodegen generate
       - name: Compilar app (sem assinatura)
         run: |
+          set -o pipefail
           xcodebuild -project iosApp/LanWake.xcodeproj -scheme LanWake \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tail -n 60
-          test -d build/ios/Build/Products/Release-iphoneos/LanWake.app
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: .*\.(kt|swift)|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
+          # O executável precisa existir e conter o código Kotlin
+          APP=build/ios/Build/Products/Release-iphoneos/LanWake.app
+          test -f "$APP/LanWake"
+          file "$APP/LanWake"
+          ls -la "$APP"
       - name: Empacotar .ipa
         run: |
           mkdir -p Payload
           cp -R build/ios/Build/Products/Release-iphoneos/LanWake.app Payload/
           zip -qry LanWake-unsigned.ipa Payload
           ls -la LanWake-unsigned.ipa
+          # Um app Compose real tem vários MB; menos que 1 MB indica build incompleto
+          test "$(stat -f%z LanWake-unsigned.ipa)" -gt 1000000
       - uses: actions/upload-artifact@v4
         with:
           name: LanWake-ios-unsigned

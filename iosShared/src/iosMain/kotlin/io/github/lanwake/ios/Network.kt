@@ -39,12 +39,12 @@ import platform.posix.close
 import platform.posix.connect
 import platform.posix.errno
 import platform.posix.fcntl
+import platform.darwin.freeifaddrs
+import platform.darwin.getifaddrs
+import platform.darwin.ifaddrs
 import platform.posix.freeaddrinfo
-import platform.posix.freeifaddrs
 import platform.posix.getaddrinfo
-import platform.posix.getifaddrs
 import platform.posix.getsockopt
-import platform.posix.ifaddrs
 import platform.posix.memset
 import platform.posix.poll
 import platform.posix.pollfd
