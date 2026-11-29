@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">LanWake</string>
+
+    <!-- Geral -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="refresh">Refresh status</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="error_required">This field is required</string>
+    <string name="error_mac">Enter a valid MAC address (e.g. 00:11:22:33:44:55)</string>
+    <string name="error_port">Port must be between 1 and 65535</string>
+    <string name="hostname_or_ip">Hostname or IP</string>
+    <string name="select_device">Device</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_active">Active</string>
+    <string name="status_inactive">Inactive</string>
+    <string name="tab_devices">Devices</string>
+    <string name="tab_tools">Tools</string>
+    <string name="tab_settings">Settings</string>
+    <string name="lan">LAN</string>
+    <string name="wan">WAN</string>
+    <string name="channel_events">Events</string>
+    <string name="channel_alerts">Alerts</string>
+
+    <!-- Dispositivos -->
+    <string name="no_devices">Add your devices to get started.</string>
+    <string name="device_add">Add device</string>
+    <string name="device_edit">Edit device</string>
+    <string name="device_name">Name</string>
+    <string name="device_mac">MAC address</string>
+    <string name="device_broadcast">Broadcast address</string>
+    <string name="device_wol_port">WOL port</string>
+    <string name="device_router_host">Router address</string>
+    <string name="device_router_port">Router port</string>
+    <string name="device_wan_info">Forward this UDP port on your router to the device (or to the broadcast address) so the packet can reach it from the internet.</string>
+    <string name="device_status_section">Status check</string>
+    <string name="device_ping_host">Device IP or hostname</string>
+    <string name="device_ping_port">Ping port (optional)</string>
+    <string name="device_ping_port_hint">Empty = ICMP and common ports</string>
+    <string name="device_advanced_section">Advanced</string>
+    <string name="device_secure_on">SecureOn password (optional)</string>
+    <string name="device_via_vpn">Reachable via VPN</string>
+    <string name="device_via_vpn_desc">Send the packet through the active VPN tunnel</string>
+    <string name="device_burst">Packets per wake: %1$d</string>
+    <string name="device_delete_message">Schedules, monitors and widgets of this device are removed too.</string>
+    <string name="wake_action">Wake</string>
+    <string name="wake_sent">Wake-on-LAN sent to %1$s</string>
+    <string name="err_wol_failed">Failed to send the Wake-on-LAN packet</string>
+    <string name="wake_confirm_title">Wake the device?</string>
+    <string name="wake_confirm_message">Send a Wake-on-LAN packet to %1$s?</string>
+    <string name="lan_warning_title">You are not on a local network</string>
+    <string name="lan_warning_message">Wake-on-LAN will probably fail. To wake this device remotely, connect to a VPN and turn on \"Reachable via VPN\", or add it to the WAN list.</string>
+    <string name="lan_warning_vpn_message">You are not on a local network and your VPN is not connected. Connect to the VPN or the local network and try again.</string>
+    <string name="send_anyway">Send anyway</string>
+
+    <!-- Varredura -->
+    <string name="scan">Network scan</string>
+    <string name="scan_start">Start scan</string>
+    <string name="scan_stop">Stop scan</string>
+    <string name="scan_empty">Scan your network to find devices.</string>
+    <string name="scan_no_devices">No devices found</string>
+    <string name="scan_no_lan">Connect to a Wi-Fi or Ethernet network to scan for devices.</string>
+    <string name="scan_mac_note">Android 10+ usually hides MAC addresses from apps; you may need to type it.</string>
+    <string name="scan_save_to">Save to</string>
+    <string name="scan_save_lan">LAN list</string>
+    <string name="scan_save_wan">WAN list</string>
+
+    <!-- Ferramentas -->
+    <string name="scheduler_title">Scheduler</string>
+    <string name="scheduler_desc">Wake devices automatically at set times.</string>
+    <string name="monitor_title">Device monitor</string>
+    <string name="monitor_desc">Watch devices and get alerted or wake them when they go offline.</string>
+    <string name="ssh_commands_title">SSH commands</string>
+    <string name="ssh_commands_desc">Run commands on your devices, e.g. shut down or suspend.</string>
+    <string name="ssh_keys_title">SSH keys</string>
+    <string name="ssh_keys_desc">Generate or import keys for password-less login.</string>
+    <string name="automations_title">Third-party automations</string>
+    <string name="automations_desc">Trigger Wake-on-LAN and SSH from Tasker, MacroDroid, Locale and Automate.</string>
+    <string name="exact_alarm_warning">Exact alarms are off, so triggers may be delayed. Tap to allow.</string>
+
+    <!-- Agendador -->
+    <string name="scheduler_add">Add schedule</string>
+    <string name="scheduler_new">New schedule</string>
+    <string name="scheduler_edit">Edit schedule</string>
+    <string name="scheduler_empty">No schedules yet</string>
+    <string name="scheduler_empty_hint">Tap + to schedule Wake-on-LAN for your devices</string>
+    <string name="scheduler_devices">Devices</string>
+    <string name="scheduler_no_devices">No devices</string>
+    <string name="scheduler_recurrence">Repeat</string>
+    <string name="scheduler_repeat_every">Repeat every (minutes)</string>
+    <string name="scheduler_minute_past_hour">Minute of each hour</string>
+    <string name="scheduler_date">Date</string>
+    <string name="scheduler_time">Time</string>
+    <string name="scheduler_weekdays">Days</string>
+    <string name="scheduler_day_of_month">Day of month</string>
+    <string name="scheduler_timezone">Time zone</string>
+    <string name="scheduler_notify">Notify</string>
+    <string name="scheduler_next_run">Next: %1$s</string>
+    <string name="scheduler_last_run">Last: %1$s</string>
+    <string name="scheduler_err_device">Select a device</string>
+    <string name="scheduler_err_past">The scheduled time has already passed</string>
+    <string name="scheduler_err_weekdays">Select at least one day</string>
+    <string name="scheduler_err_zone">Unknown time zone</string>
+    <string name="scheduler_triggered">Wake command sent to %1$s</string>
+    <string name="recurrence_once">Once</string>
+    <string name="recurrence_every_minutes">Every N minutes</string>
+    <string name="recurrence_hourly">Hourly</string>
+    <string name="recurrence_daily">Daily</string>
+    <string name="recurrence_weekly">Weekly</string>
+    <string name="recurrence_monthly">Monthly</string>
+    <string name="schedule_desc_once">Once · %1$s %2$s</string>
+    <string name="schedule_desc_every">Every %1$d minutes</string>
+    <string name="schedule_desc_hourly">Hourly at :%1$s</string>
+    <string name="schedule_desc_daily">Daily at %1$s</string>
+    <string name="schedule_desc_weekly">Weekly · %1$s · %2$s</string>
+    <string name="schedule_desc_monthly">Monthly · day %1$d · %2$s</string>
+
+    <!-- Monitor -->
+    <string name="monitor_add">Add monitor</string>
+    <string name="monitor_edit">Edit monitor</string>
+    <string name="monitor_empty">No monitored devices yet</string>
+    <string name="monitor_check_interval">Check interval</string>
+    <string name="monitor_interval_minutes">%1$d min</string>
+    <string name="monitor_interval_hours">%1$d h</string>
+    <plurals name="monitor_threshold">
+        <item quantity="one">Trigger after %1$d failed check</item>
+        <item quantity="other">Trigger after %1$d failed checks</item>
+    </plurals>
+    <string name="monitor_notify_down">Notify when offline</string>
+    <string name="monitor_wake_down">Wake when offline</string>
+    <string name="monitor_needs_ip">This device needs an IP address or hostname to be monitored.</string>
+    <string name="monitor_info">Checks run in the background with alarms. Android may delay them in battery saver; allow background activity in Settings for best results.</string>
+    <string name="monitor_online_since">Online since: %1$s</string>
+    <string name="monitor_offline_since">Offline since: %1$s</string>
+    <string name="monitor_down">%1$s is offline</string>
+    <string name="monitor_down_wol">%1$s is offline – Wake-on-LAN sent</string>
+
+    <!-- SSH -->
+    <string name="ssh_empty">Add an SSH command to run on a device</string>
+    <string name="ssh_add_command">Add SSH command</string>
+    <string name="ssh_edit_command">Edit SSH command</string>
+    <string name="ssh_manage_keys">Keys</string>
+    <string name="ssh_run">Run</string>
+    <string name="ssh_running">Running %1$s…</string>
+    <string name="ssh_run_ok">%1$s finished successfully</string>
+    <string name="ssh_run_failed">%1$s failed: %2$s</string>
+    <string name="ssh_exit_code">exit code %1$d</string>
+    <string name="ssh_needs_attention">Can\'t run: check this command\'s key</string>
+    <string name="ssh_title_label">Command title</string>
+    <string name="ssh_host_label">Device IP or hostname</string>
+    <string name="ssh_port_label">SSH port</string>
+    <string name="ssh_user_label">SSH user</string>
+    <string name="ssh_auth_label">Authentication</string>
+    <string name="ssh_password_auth">Password</string>
+    <string name="ssh_password_label">SSH password</string>
+    <string name="ssh_password_keep_hint">Leave empty to keep the saved password.</string>
+    <string name="ssh_command_label">Command</string>
+    <string name="ssh_examples">Examples</string>
+    <string name="ssh_info">Credentials are stored encrypted on this device. Commands run without a shell profile, so use full paths, e.g. /sbin/shutdown. For sudo, allow the command for your user in sudoers (NOPASSWD) instead of sending the password.</string>
+    <string name="ssh_test_connection">Test connection</string>
+    <string name="ssh_connection_ok">Connection successful</string>
+    <string name="ssh_connection_failed">Could not connect: %1$s</string>
+    <string name="ssh_err_auth">Authentication was rejected</string>
+    <string name="ssh_err_unreachable">Could not reach the server</string>
+    <string name="ssh_err_timeout">The connection timed out</string>
+    <string name="ssh_err_key_missing">This command\'s SSH key is missing</string>
+    <string name="ssh_err_key_unreadable">Could not read this key</string>
+    <string name="ssh_err_vault">Could not unlock the saved credentials on this device</string>
+    <string name="ssh_err_running">This command is already running</string>
+    <string name="ssh_err_unknown">Could not run the command</string>
+    <string name="ssh_err_invalid_host">Enter a valid IP address or hostname</string>
+    <string name="ssh_host_key_changed_title">The host key changed</string>
+    <string name="ssh_host_key_changed_message">%1$s presented a different host key. The server may have been reinstalled, or the connection may be intercepted.\n\nExpected: %2$s\nReceived: %3$s</string>
+    <string name="ssh_host_key_changed_short">The server presented a different host key (%1$s)</string>
+    <string name="ssh_host_key_accept">Trust new key</string>
+    <string name="ssh_keys_empty">No SSH keys yet.</string>
+    <string name="ssh_keys_empty_hint">Generate a key to log in without a password.</string>
+    <string name="ssh_add_key">Add SSH key</string>
+    <string name="ssh_edit_key">Edit SSH key</string>
+    <string name="ssh_key_alias">Key name</string>
+    <string name="ssh_key_generate">Generate pair</string>
+    <string name="ssh_key_import">Import existing</string>
+    <string name="ssh_key_type">Key type</string>
+    <string name="ssh_key_size">Key size</string>
+    <string name="ssh_key_paste">Paste your private key</string>
+    <string name="ssh_key_passphrase">Key passphrase (if any)</string>
+    <string name="ssh_key_remember_hint">Stored encrypted on this device so widgets and automations can use the key.</string>
+    <string name="ssh_public_key">Public key</string>
+    <string name="ssh_key_copy">Copy public key</string>
+    <string name="ssh_key_copied">Public key copied</string>
+    <string name="ssh_key_authorized_hint">Add this line to ~/.ssh/authorized_keys on the device.</string>
+    <string name="ssh_key_delete_in_use_title">Delete a key in use?</string>
+    <string name="ssh_key_delete_in_use_message">Used by: %1$s. These commands won\'t run until you pick another key for them.</string>
+    <string name="ssh_err_duplicate_alias">A key with this name already exists</string>
+    <string name="ssh_err_key_passphrase">This key needs its passphrase</string>
+    <string name="ssh_err_key_passphrase_wrong">That passphrase does not open this key</string>
+    <string name="ssh_err_key_invalid">Could not read this key: %1$s</string>
+
+    <!-- Automações -->
+    <string name="automations_info">Use Tasker, MacroDroid, Locale or Automate to wake devices and run SSH commands. Look for the LanWake plug-in inside those apps (Locale/Tasker plug-in action) and pick a device or command.</string>
+    <string name="automations_examples_title">What you can automate</string>
+    <string name="automations_example_time">Wake a device at a specific time</string>
+    <string name="automations_example_wifi">Wake a device when you connect to a specific Wi-Fi</string>
+    <string name="automations_example_location">Wake a device when you get near a place</string>
+    <string name="automations_example_message">Wake a device when a specific SMS or call arrives</string>
+    <string name="automations_example_assistant">Ask your voice assistant (through the automation app) to wake a device</string>
+    <string name="automations_hosts_title">Compatible apps</string>
+    <string name="automations_security">Each configured action carries a secret token, so other apps can\'t trigger your devices through the plug-in.</string>
+    <string name="plugin_pick">Choose an action</string>
+    <string name="plugin_empty">No devices or SSH commands. Open LanWake to add some.</string>
+    <string name="plugin_wake_item">Wake %1$s</string>
+    <string name="plugin_ssh_item">SSH: %1$s</string>
+
+    <!-- Widgets -->
+    <string name="widget_pick_device">Choose a device</string>
+    <string name="widget_pick_ssh">Choose an SSH command</string>
+
+    <!-- Configurações -->
+    <string name="settings_general">General</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_desc">Choose the app language in system settings</string>
+    <string name="settings_confirm_wake">Confirm before waking</string>
+    <string name="settings_confirm_wake_desc">Ask before sending a Wake-on-LAN packet.</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_desc">Schedule, monitor and SSH results.</string>
+    <string name="settings_ping_delay">Ping delay: %1$d s</string>
+    <string name="settings_ping_delay_desc">How long to wait before checking whether the device woke up.</string>
+    <string name="settings_security">Security</string>
+    <string name="settings_background">Background</string>
+    <string name="settings_battery">Allow background activity</string>
+    <string name="settings_battery_desc">Turn off battery optimization so schedules and monitors run on time.</string>
+    <string name="settings_exact_alarms">Exact alarms</string>
+    <string name="about">About</string>
+    <string name="about_desc">Version, license and open-source libraries.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_text">LanWake is a free and open-source Wake-on-LAN and SSH companion. No accounts, no ads, no tracking: everything stays on your device.</string>
+    <string name="about_licenses">Licenses</string>
+
+    <!-- Bloqueio -->
+    <string name="lock_title">App lock</string>
+    <string name="lock_explainer_title">Lock LanWake with a PIN</string>
+    <string name="lock_explainer">Open LanWake with a 6-digit PIN, fingerprint or face. If you forget the PIN, reset it with your device screen lock.</string>
+    <string name="lock_toggle">Lock with PIN</string>
+    <string name="lock_change_pin">Change PIN</string>
+    <string name="lock_choose_pin">Choose a 6-digit PIN</string>
+    <string name="lock_confirm_pin">Enter the PIN again</string>
+    <string name="lock_pin_mismatch">PINs don\'t match. Try again.</string>
+    <string name="lock_enter_pin">Enter your PIN</string>
+    <string name="lock_wrong_pin">Wrong PIN</string>
+    <string name="lock_wrong_attempts">Wrong PIN. %1$d attempts left before a pause.</string>
+    <string name="lock_locked_out">Too many attempts. Try again in %1$d s.</string>
+    <string name="lock_delete_digit">Delete digit</string>
+    <string name="lock_forgot_pin">Forgot PIN?</string>
+    <string name="lock_use_pin">Use PIN</string>
+    <string name="lock_use_biometric">Use biometrics</string>
+    <string name="lock_biometric_title">Unlock LanWake</string>
+    <string name="lock_biometric_toggle">Unlock with biometrics</string>
+    <string name="lock_biometric_not_enrolled">Enroll a fingerprint or face in device settings to use this.</string>
+    <string name="lock_relock_title">Lock after</string>
+    <string name="lock_relock_immediately">Immediately</string>
+    <string name="lock_relock_30s">30 seconds</string>
+    <string name="lock_relock_1m">1 minute</string>
+    <string name="lock_relock_5m">5 minutes</string>
+    <string name="lock_relock_15m">15 minutes</string>
+    <string name="lock_background_note">Widgets, automations, schedules and monitors keep working while LanWake is locked. The lock only protects what is on screen.</string>
+    <string name="lock_confirm_title">Confirm it\'s you</string>
+    <string name="lock_confirm_subtitle">Use your device screen lock to reset the LanWake PIN</string>
+    <string name="lock_device_not_secure_title">Set up a screen lock first</string>
+    <string name="lock_device_not_secure_message">App lock needs a device PIN, pattern or password so a forgotten LanWake PIN can be reset.</string>
+    <string name="lock_no_device_lock_title">Can\'t reset the PIN here</string>
+    <string name="lock_no_device_lock_message">Your device has no screen lock to confirm it\'s you. To remove the app lock, clear LanWake\'s data in device settings or reinstall the app. This deletes your devices and settings.</string>
+</resources>
