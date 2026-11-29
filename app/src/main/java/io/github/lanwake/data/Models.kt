@@ -1,36 +1,8 @@
 package io.github.lanwake.data
 
 import kotlinx.serialization.Serializable
-import java.util.UUID
 
-fun newId(): String = UUID.randomUUID().toString()
-
-@Serializable
-enum class DeviceList { LAN, WAN }
-
-@Serializable
-data class Device(
-    val id: String = newId(),
-    val name: String,
-    val mac: String,
-    /** Destino do pacote mágico na LAN (broadcast). */
-    val broadcast: String = "255.255.255.255",
-    val wolPort: Int = 9,
-    /** Senha SecureOn opcional, no formato de MAC (6 bytes). */
-    val secureOn: String = "",
-    /** IP ou hostname usado para verificar o status. */
-    val host: String = "",
-    /** Porta TCP opcional para o teste de status; vazio = ICMP + portas comuns. */
-    val pingPort: Int? = null,
-    /** Para a lista WAN: endereço público / DDNS do roteador. */
-    val routerHost: String = "",
-    val routerPort: Int = 9,
-    val list: DeviceList = DeviceList.LAN,
-    /** Envia o pacote pelo túnel VPN ativo. */
-    val viaVpn: Boolean = false,
-    /** Quantos pacotes mandar em cada comando. */
-    val burst: Int = 3,
-)
+// Device, DeviceList e newId() vêm do módulo compartilhado :core (Android + iOS).
 
 @Serializable
 enum class KeyType { RSA, ECDSA }

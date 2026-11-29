@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import io.github.lanwake.data.Device
-import io.github.lanwake.data.DeviceList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -18,37 +17,16 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
 
-object Mac {
-    /** Aceita 00:11:22:33:44:55, 00-11-..., 0011.2233.4455 ou 001122334455. */
-    fun parse(text: String): ByteArray? {
-        val hex = text.trim().replace(Regex("[:\\-. ]"), "")
-        if (!hex.matches(Regex("[0-9A-Fa-f]{12}"))) return null
-        return ByteArray(6) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
-    }
-
-    fun format(text: String): String? =
-        parse(text)?.joinToString(":") { "%02X".format(it) }
-}
-
+// Mac e WolPacket vêm do módulo compartilhado :core.
 object Wol {
-    fun magicPacket(mac: ByteArray, secureOn: ByteArray? = null): ByteArray {
-        val size = 6 + 16 * 6 + (secureOn?.size ?: 0)
-        val p = ByteArray(size)
-        for (i in 0 until 6) p[i] = 0xFF.toByte()
-        for (i in 0 until 16) System.arraycopy(mac, 0, p, 6 + i * 6, 6)
-        secureOn?.let { System.arraycopy(it, 0, p, 6 + 16 * 6, it.size) }
-        return p
-    }
+    fun magicPacket(mac: ByteArray, secureOn: ByteArray? = null): ByteArray = WolPacket.magicPacket(mac, secureOn)
 
     /** Envia o pacote mágico. Lança exceção com a causa se falhar. */
     suspend fun send(context: Context, device: Device) = withContext(Dispatchers.IO) {
         val mac = Mac.parse(device.mac) ?: error("MAC inválido")
         val secure = device.secureOn.takeIf { it.isNotBlank() }?.let { Mac.parse(it) ?: error("SecureOn inválido") }
         val packet = magicPacket(mac, secure)
-        val (host, port) = when (device.list) {
-            DeviceList.LAN -> device.broadcast.ifBlank { "255.255.255.255" } to device.wolPort
-            DeviceList.WAN -> device.routerHost to device.routerPort
-        }
+        val (host, port) = device.target()
         require(host.isNotBlank()) { "Endereço de destino vazio" }
         val address = InetAddress.getByName(host)
         DatagramSocket().use { socket ->

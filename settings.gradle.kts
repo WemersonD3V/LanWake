@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "LanWake"
-include(":app")
+include(":app", ":core", ":iosShared")
