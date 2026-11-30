@@ -159,7 +159,8 @@ object Ssh {
         val cause = generateSequence(e) { it.cause }.toList()
         val msg = e.message.orEmpty()
         return when {
-            msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) -> SshResult.Kind.AUTH
+            msg.contains("Auth fail", true) || msg.contains("Auth cancel", true) ||
+                msg.contains("Too many authentication failures", true) -> SshResult.Kind.AUTH
             cause.any { it is SocketTimeoutException } || msg.contains("timeout", true) -> SshResult.Kind.TIMEOUT
             cause.any { it is UnknownHostException || it is ConnectException || it is NoRouteToHostException } ->
                 SshResult.Kind.UNREACHABLE

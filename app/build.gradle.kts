@@ -1,9 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+// Assinatura de release: keystore.properties local (fora do git) ou variáveis de ambiente no CI.
+val signingProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? =
+    signingProps.getProperty(key) ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+val releaseStoreFile = signingValue("storeFile", "LANWAKE_KEYSTORE_FILE")
 
 android {
     namespace = "io.github.lanwake"
@@ -13,14 +24,37 @@ android {
         applicationId = "io.github.lanwake"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "LANWAKE_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "LANWAKE_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "LANWAKE_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+        // Igual ao release, mas instala ao lado da versão de uso (para testar o R8 sem perder dados)
+        create("staging") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".staging"
+            versionNameSuffix = "-staging"
+            matchingFallbacks += "release"
         }
     }
 
@@ -65,3 +99,5 @@ dependencies {
 }
 
 android.testOptions.unitTests.isReturnDefaultValues = true
+
+base.archivesName.set("LanWake-${android.defaultConfig.versionName}")

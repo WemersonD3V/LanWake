@@ -12,3 +12,4 @@ iosApp/iosApp/Info.plist
 Payload/
 *.ipa
 xcuserdata/
+keystore.properties
