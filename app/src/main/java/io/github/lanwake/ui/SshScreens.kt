@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
@@ -96,6 +100,7 @@ fun SshCommandsScreen(nav: Navigator) {
     val snackbar = remember { SnackbarHostState() }
     val running = remember { mutableStateListOf<String>() }
     var hostKeyChange by remember { mutableStateOf<Pair<SshCommand, SshResult.HostKeyChanged>?>(null) }
+    var output by remember { mutableStateOf<Pair<SshCommand, SshResult.Success>?>(null) }
 
     fun run(cmd: SshCommand, trust: Boolean = false) {
         if (cmd.id in running) return
@@ -103,8 +108,12 @@ fun SshCommandsScreen(nav: Navigator) {
         scope.launch {
             val r = Ssh.run(cmd, trustNewHostKey = trust)
             running.remove(cmd.id)
-            if (r is SshResult.HostKeyChanged) hostKeyChange = cmd to r
-            else snackbar.showSnackbar(describeResult(context, cmd, r))
+            when {
+                r is SshResult.HostKeyChanged -> hostKeyChange = cmd to r
+                // Comandos de consulta (uptime, disco...) mostram a saída numa janela
+                r is SshResult.Success && r.output.isNotBlank() -> output = cmd to r
+                else -> snackbar.showSnackbar(describeResult(context, cmd, r))
+            }
         }
     }
 
@@ -147,6 +156,32 @@ fun SshCommandsScreen(nav: Navigator) {
         }
     }
 
+    output?.let { (cmd, r) ->
+        AlertDialog(
+            onDismissRequest = { output = null },
+            title = { Text(cmd.title) },
+            text = {
+                Column {
+                    if (r.exitCode != 0) {
+                        Text(stringResource(R.string.ssh_exit_code, r.exitCode), color = MaterialTheme.colorScheme.error)
+                    }
+                    SelectionContainer {
+                        Text(
+                            r.output, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { output = null }) { Text(stringResource(R.string.ok)) } },
+            dismissButton = {
+                TextButton(onClick = { copyToClipboard(context, r.output, context.getString(R.string.ssh_output_copied)) }) {
+                    Text(stringResource(R.string.ssh_copy_output))
+                }
+            },
+        )
+    }
+
     hostKeyChange?.let { (cmd, r) ->
         ConfirmDialog(
             title = stringResource(R.string.ssh_host_key_changed_title),
@@ -177,6 +212,7 @@ fun SshCommandEditScreen(nav: Navigator, id: String?) {
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
     var askDelete by remember { mutableStateOf(false) }
+    var showPresets by remember { mutableStateOf(false) }
 
     val required = stringResource(R.string.error_required)
     val badPort = stringResource(R.string.error_port)
@@ -248,11 +284,9 @@ fun SshCommandEditScreen(nav: Navigator, id: String?) {
                 command, { command = it }, stringResource(R.string.ssh_command_label),
                 singleLine = false, minLines = 3, error = err(cmdErr),
             )
-            Text(stringResource(R.string.ssh_examples), style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("/sbin/shutdown -h now", "/sbin/reboot", "/usr/bin/systemctl suspend", "shutdown /s /t 0").forEach { ex ->
-                    AssistChip(onClick = { command = ex }, label = { Text(ex, fontFamily = FontFamily.Monospace) })
-                }
+            OutlinedButton(onClick = { showPresets = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.AutoMirrored.Filled.List, null)
+                Text(stringResource(R.string.ssh_presets_button), Modifier.padding(start = 8.dp))
             }
             InfoText(stringResource(R.string.ssh_info))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -274,6 +308,14 @@ fun SshCommandEditScreen(nav: Navigator, id: String?) {
                 if (testing) CircularProgressIndicator(Modifier.padding(start = 12.dp))
             }
             testResult?.let { Text(it) }
+        }
+    }
+
+    if (showPresets) {
+        SshPresetDialog(onDismiss = { showPresets = false }) { p ->
+            command = p.command
+            if (title.isBlank()) title = context.getString(p.title)
+            showPresets = false
         }
     }
 

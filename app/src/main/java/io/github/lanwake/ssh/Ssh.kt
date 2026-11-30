@@ -133,7 +133,8 @@ object Ssh {
             }
             val code = channel.exitStatus
             channel.disconnect()
-            return SshResult.Success(code, out.toString().trim())
+            // O Windows responde com CRLF; normaliza para \n
+            return SshResult.Success(code, out.toString().replace("\r\n", "\n").replace('\r', '\n').trim())
         } catch (e: Exception) {
             return SshResult.Failure(classify(e), e.message)
         } finally {

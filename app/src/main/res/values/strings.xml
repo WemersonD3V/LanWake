@@ -206,6 +206,43 @@
     <string name="ssh_err_key_passphrase_wrong">That passphrase does not open this key</string>
     <string name="ssh_err_key_invalid">Could not read this key: %1$s</string>
 
+    <!-- Modelos de comando SSH -->
+    <string name="ssh_presets">Command templates</string>
+    <string name="ssh_presets_button">Choose from templates</string>
+    <string name="ssh_copy_output">Copy</string>
+    <string name="ssh_output_copied">Output copied</string>
+    <string name="preset_os_windows">Windows</string>
+    <string name="preset_os_linux">Linux</string>
+    <string name="preset_os_macos">macOS</string>
+    <string name="preset_os_docker">Docker</string>
+    <string name="preset_shutdown">Shut down</string>
+    <string name="preset_restart">Restart</string>
+    <string name="preset_shutdown_1min">Shut down in 1 minute</string>
+    <string name="preset_cancel_shutdown">Cancel scheduled shutdown</string>
+    <string name="preset_hibernate">Hibernate</string>
+    <string name="preset_sleep">Sleep</string>
+    <string name="preset_restart_uefi">Restart into BIOS/UEFI</string>
+    <string name="preset_uptime">Time since boot</string>
+    <string name="preset_disk">Disk space</string>
+    <string name="preset_top_processes">Top 5 processes by memory</string>
+    <string name="preset_kill_app">Force-close a program</string>
+    <string name="preset_memory">Memory usage</string>
+    <string name="preset_temperature">CPU temperature</string>
+    <string name="preset_restart_service">Restart a service</string>
+    <string name="preset_update">Update packages (apt)</string>
+    <string name="preset_display_sleep">Turn off display</string>
+    <string name="preset_battery">Battery status</string>
+    <string name="preset_docker_ps">Running containers</string>
+    <string name="preset_docker_restart">Restart a container</string>
+    <string name="preset_docker_stop_all">Stop all containers</string>
+    <string name="preset_docker_prune">Clean unused data</string>
+    <string name="preset_note_cancel">Can be cancelled with \"Cancel scheduled shutdown\"</string>
+    <string name="preset_note_hibernate">Hibernation must be enabled (powercfg /hibernate on)</string>
+    <string name="preset_note_win_sleep">If hibernation is enabled, Windows hibernates instead of sleeping</string>
+    <string name="preset_note_uefi">Only on UEFI PCs</string>
+    <string name="preset_note_edit_name">Replace the placeholder name in the command</string>
+    <string name="preset_note_sudo">Needs passwordless sudo (NOPASSWD) for this command</string>
+
     <!-- Automações -->
     <string name="automations_info">Use Tasker, MacroDroid, Locale or Automate to wake devices and run SSH commands. Look for the LanWake plug-in inside those apps (Locale/Tasker plug-in action) and pick a device or command.</string>
     <string name="automations_examples_title">What you can automate</string>
