@@ -142,14 +142,14 @@ fun deviceGradient(c: Color) = Brush.linearGradient(listOf(c, c.deeper()))
 
 val DeviceIcon.vector: ImageVector
     get() = when (this) {
-        DeviceIcon.PC -> Icons.Filled.DesktopWindows
-        DeviceIcon.LAPTOP -> Icons.Filled.Laptop
-        DeviceIcon.SERVER -> Icons.Filled.Dns
-        DeviceIcon.NAS -> Icons.Filled.Storage
-        DeviceIcon.TV -> Icons.Filled.Tv
-        DeviceIcon.CONSOLE -> Icons.Filled.SportsEsports
-        DeviceIcon.RASPBERRY -> Icons.Filled.DeveloperBoard
-        DeviceIcon.OTHER -> Icons.Filled.Devices
+        DeviceIcon.PC -> Lucide.Monitor
+        DeviceIcon.LAPTOP -> Lucide.Laptop
+        DeviceIcon.SERVER -> Lucide.Server
+        DeviceIcon.NAS -> Lucide.HardDrive
+        DeviceIcon.TV -> Lucide.Tv
+        DeviceIcon.CONSOLE -> Lucide.Gamepad2
+        DeviceIcon.RASPBERRY -> Lucide.Cpu
+        DeviceIcon.OTHER -> Lucide.MonitorSmartphone
     }
 
 val DeviceIcon.label: Int

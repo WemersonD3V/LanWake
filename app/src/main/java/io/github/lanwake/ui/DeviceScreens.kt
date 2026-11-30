@@ -177,7 +177,7 @@ fun DevicesTab(nav: Navigator, modifier: Modifier) {
             if (devices.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = { nav.go(Screen.DeviceEdit(null, list = tab)) },
-                    icon = { Icon(Icons.Filled.Add, null) },
+                    icon = { Icon(Lucide.Plus, null) },
                     text = { Text(stringResource(R.string.add_short)) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -322,7 +322,7 @@ private fun AppearancePicker(
                             .clickable { onColor(i) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (selected) Icon(Icons.Filled.Check, null, Modifier.size(16.dp), tint = Color.White)
+                        if (selected) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = Color.White)
                     }
                 }
             }
@@ -391,9 +391,9 @@ private fun HomeHeader(
             }
             IconButton(onClick = onRefresh) {
                 if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-                else Icon(Icons.Filled.Refresh, stringResource(R.string.refresh), tint = Color.White)
+                else Icon(Lucide.RefreshCw, stringResource(R.string.refresh), tint = Color.White)
             }
-            IconButton(onClick = onScan) { Icon(Icons.Filled.Radar, stringResource(R.string.scan), tint = Color.White) }
+            IconButton(onClick = onScan) { Icon(Lucide.Radar, stringResource(R.string.scan), tint = Color.White) }
         }
         Row(
             Modifier.padding(top = 16.dp, end = 12.dp),
@@ -457,7 +457,7 @@ private fun HomeEmpty(onAdd: () -> Unit, onScan: () -> Unit) {
             Modifier.size(112.dp).background(LocalBrandGradient.current, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.PowerSettingsNew, null, Modifier.size(56.dp), tint = Color.White)
+            Icon(Lucide.Power, null, Modifier.size(56.dp), tint = Color.White)
         }
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
@@ -470,12 +470,12 @@ private fun HomeEmpty(onAdd: () -> Unit, onScan: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
         Button(onClick = onAdd, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
-            Icon(Icons.Filled.Add, null)
+            Icon(Lucide.Plus, null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.device_add))
         }
         TextButton(onClick = onScan) {
-            Icon(Icons.Filled.Radar, null)
+            Icon(Lucide.Radar, null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.scan))
         }
@@ -525,8 +525,8 @@ private fun WakeButton(color: Color, online: Boolean?, phase: WakePhase, onClick
             val fg = if (isOn) OnlineColor else Color.White
             when {
                 busy -> CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
-                isOn -> Icon(Icons.Filled.CheckCircle, null, tint = fg, modifier = Modifier.size(20.dp))
-                else -> Icon(Icons.Filled.PowerSettingsNew, null, tint = fg, modifier = Modifier.size(20.dp))
+                isOn -> Icon(Lucide.CircleCheck, null, tint = fg, modifier = Modifier.size(20.dp))
+                else -> Icon(Lucide.Power, null, tint = fg, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(10.dp))
             Text(
@@ -582,15 +582,15 @@ private fun DeviceCard(
                 }
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
+                IconButton(onClick = { menu = true }) { Icon(Lucide.EllipsisVertical, stringResource(R.string.more_options)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                    DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, leadingIcon = { Icon(Lucide.Pencil, null) },
                         onClick = { menu = false; onEdit() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) },
+                    DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, leadingIcon = { Icon(Lucide.ArrowUp, null) },
                         onClick = { menu = false; onMove(-1) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) },
+                    DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, leadingIcon = { Icon(Lucide.ArrowDown, null) },
                         onClick = { menu = false; onMove(1) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                    DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, leadingIcon = { Icon(Lucide.Trash2, null) },
                         onClick = { menu = false; onDelete() })
                 }
             }
@@ -760,7 +760,7 @@ fun ScanScreen(nav: Navigator) {
                             headlineContent = { Text(h.hostname ?: h.ip) },
                             supportingContent = listOfNotNull(h.ip.takeIf { h.hostname != null }, h.mac)
                                 .joinToString(" · ").takeIf { it.isNotBlank() }?.let { { Text(it) } },
-                            trailingContent = { Icon(Icons.Filled.Add, stringResource(R.string.scan_save_to)) },
+                            trailingContent = { Icon(Lucide.Plus, stringResource(R.string.scan_save_to)) },
                             modifier = Modifier.clickable { saveFor = h },
                         )
                     }

@@ -84,7 +84,7 @@ fun SubScreen(
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                        Icon(Lucide.ArrowLeft, stringResource(R.string.back))
                     }
                 },
                 actions = { actions() },

@@ -158,15 +158,15 @@ fun HomeScreen(nav: Navigator) {
             NavigationBar {
                 NavigationBarItem(
                     selected = nav.homeTab == 0, onClick = { nav.homeTab = 0 },
-                    icon = { Icon(Icons.Filled.Computer, null) }, label = { Text(stringResource(R.string.tab_devices)) },
+                    icon = { Icon(Lucide.Monitor, null) }, label = { Text(stringResource(R.string.tab_devices)) },
                 )
                 NavigationBarItem(
                     selected = nav.homeTab == 1, onClick = { nav.homeTab = 1 },
-                    icon = { Icon(Icons.Filled.Build, null) }, label = { Text(stringResource(R.string.tab_tools)) },
+                    icon = { Icon(Lucide.Wrench, null) }, label = { Text(stringResource(R.string.tab_tools)) },
                 )
                 NavigationBarItem(
                     selected = nav.homeTab == 2, onClick = { nav.homeTab = 2 },
-                    icon = { Icon(Icons.Filled.Settings, null) }, label = { Text(stringResource(R.string.tab_settings)) },
+                    icon = { Icon(Lucide.Settings, null) }, label = { Text(stringResource(R.string.tab_settings)) },
                 )
             }
         },
