@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import io.github.lanwake.data.DeviceIcon
+import io.github.lanwake.work.DeviceControl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,6 +118,16 @@ fun DevicesTab(nav: Navigator, modifier: Modifier) {
     var confirmFor by remember { mutableStateOf<Device?>(null) }
     var lanWarningFor by remember { mutableStateOf<Device?>(null) }
     var deleteFor by remember { mutableStateOf<Device?>(null) }
+    var shutdownFor by remember { mutableStateOf<Device?>(null) }
+    val shuttingDown = remember { mutableStateMapOf<String, Boolean>() }
+    fun doShutdown(d: Device) {
+        scope.launch {
+            shuttingDown[d.id] = true
+            val r = DeviceControl.shutdown(context, d, toast = false)
+            shuttingDown.remove(d.id)
+            if (r != null) snackbar.showSnackbar(DeviceControl.describe(context, d, r))
+        }
+    }
     var refreshing by remember { mutableStateOf(false) }
 
     fun refreshAll() {
@@ -221,6 +232,9 @@ fun DevicesTab(nav: Navigator, modifier: Modifier) {
                             onEdit = { nav.go(Screen.DeviceEdit(d.id)) },
                             onMove = { dir -> moveDevice(d, dir) },
                             onDelete = { deleteFor = d },
+                            canShutdown = DeviceControl.shutdownCommand(d) != null,
+                            shuttingDown = shuttingDown[d.id] == true,
+                            onShutdown = { shutdownFor = d },
                         )
                     }
                 }
@@ -244,6 +258,15 @@ fun DevicesTab(nav: Navigator, modifier: Modifier) {
             confirm = stringResource(R.string.send_anyway),
             onConfirm = { doWake(d) },
             onDismiss = { lanWarningFor = null },
+        )
+    }
+    shutdownFor?.let { d ->
+        ConfirmDialog(
+            title = stringResource(R.string.shutdown_confirm_title, d.name),
+            text = stringResource(R.string.shutdown_confirm_message, DeviceControl.shutdownCommand(d)?.command ?: ""),
+            confirm = stringResource(R.string.shutdown_button),
+            onConfirm = { doShutdown(d) },
+            onDismiss = { shutdownFor = null },
         )
     }
     deleteFor?.let { d ->
@@ -546,6 +569,26 @@ private fun WakeButton(color: Color, online: Boolean?, phase: WakePhase, onClick
 }
 
 @Composable
+private fun ShutdownButton(online: Boolean?, busy: Boolean, onClick: () -> Unit) {
+    val red = Color(0xFFEF4444)
+    val active = online != false
+    Box(
+        Modifier
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(if (active) red.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(enabled = !busy, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = red, strokeWidth = 2.dp)
+        else Icon(
+            Lucide.PowerOff, stringResource(R.string.shutdown_button),
+            tint = if (active) red else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun DeviceCard(
     device: Device,
     online: Boolean?,
@@ -554,6 +597,9 @@ private fun DeviceCard(
     onEdit: () -> Unit,
     onMove: (Int) -> Unit,
     onDelete: () -> Unit,
+    canShutdown: Boolean = false,
+    shuttingDown: Boolean = false,
+    onShutdown: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     val color = deviceColor(device)
@@ -596,7 +642,13 @@ private fun DeviceCard(
             }
           }
           Spacer(Modifier.height(14.dp))
-          WakeButton(color, st, phase, onWake)
+          Row(verticalAlignment = Alignment.CenterVertically) {
+              Box(Modifier.weight(1f)) { WakeButton(color, st, phase, onWake) }
+              if (canShutdown) {
+                  Spacer(Modifier.width(10.dp))
+                  ShutdownButton(online = st, busy = shuttingDown, onClick = onShutdown)
+              }
+          }
         }
     }
 }
@@ -625,6 +677,7 @@ fun DeviceEditScreen(nav: Navigator, screen: Screen.DeviceEdit) {
         mutableIntStateOf(existing?.let { deviceColorIndex(it) } ?: (Store.current.devices.size % DevicePalette.size))
     }
     var icon by remember { mutableStateOf(existing?.icon ?: DeviceIcon.PC) }
+    var shutdownId by remember { mutableStateOf(existing?.shutdownCommandId) }
     var showErrors by remember { mutableStateOf(false) }
 
     val required = stringResource(R.string.error_required)
@@ -663,6 +716,7 @@ fun DeviceEditScreen(nav: Navigator, screen: Screen.DeviceEdit) {
                     burst = burst.toInt(),
                     color = colorIdx,
                     icon = icon,
+                    shutdownCommandId = shutdownId,
                 )
                 Store.update { st ->
                     if (existing == null) st.copy(devices = st.devices + d)
@@ -711,6 +765,8 @@ fun DeviceEditScreen(nav: Navigator, screen: Screen.DeviceEdit) {
                 pingPort, { pingPort = it }, stringResource(R.string.device_ping_port),
                 number = true, placeholder = stringResource(R.string.device_ping_port_hint), error = err(pingPortErr),
             )
+            SectionTitle(stringResource(R.string.device_shutdown_section))
+            ShutdownCommandPicker(host, shutdownId) { shutdownId = it }
             SectionTitle(stringResource(R.string.device_advanced_section))
             PasswordInput(secureOn, { secureOn = it }, stringResource(R.string.device_secure_on), error = err(secureErr))
             SwitchRow(stringResource(R.string.device_via_vpn), viaVpn, subtitle = stringResource(R.string.device_via_vpn_desc)) { viaVpn = it }
@@ -789,3 +845,44 @@ fun ScanScreen(nav: Navigator) {
 }
 
 private fun ipKey(ip: String) = ip.split(".").fold(0L) { acc, p -> acc * 256 + (p.toLongOrNull() ?: 0) }
+
+/** Escolhe qual comando SSH o botão "Desligar" executa. Comandos do mesmo host aparecem primeiro. */
+@Composable
+private fun ShutdownCommandPicker(host: String, selected: String?, onPick: (String?) -> Unit) {
+    val state by Store.state.collectAsStateWithLifecycle()
+    val commands = state.sshCommands.sortedByDescending { host.isNotBlank() && it.host == host.trim() }
+    if (commands.isEmpty()) {
+        InfoText(stringResource(R.string.device_shutdown_empty))
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    val current = commands.firstOrNull { it.id == selected }
+    Box {
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Lucide.PowerOff, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(current?.title ?: stringResource(R.string.device_shutdown_none), Modifier.weight(1f))
+            Icon(Lucide.ChevronRight, null, Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.device_shutdown_none)) }, onClick = { open = false; onPick(null) })
+            commands.forEach { c ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(c.title)
+                            Text(
+                                "${c.username}@${c.host} · ${c.command}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
+                    onClick = { open = false; onPick(c.id) },
+                )
+            }
+        }
+    }
+    InfoText(stringResource(R.string.device_shutdown_hint))
+}

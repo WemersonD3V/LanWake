@@ -57,6 +57,8 @@ fun SettingsTab(nav: Navigator, modifier: Modifier) {
     val state by Store.state.collectAsStateWithLifecycle()
     val s = state.settings
     var themeDialog by remember { mutableStateOf(false) }
+    var tileDialog by remember { mutableStateOf(false) }
+    val tileDevice = Store.device(s.tileDeviceId) ?: state.devices.firstOrNull()
     var delay by remember(s.pingDelaySec) { mutableStateOf(s.pingDelaySec.toFloat()) }
     val ignoringBattery = remember {
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
@@ -120,6 +122,26 @@ fun SettingsTab(nav: Navigator, modifier: Modifier) {
                 )
             }
 
+            SectionTitle(stringResource(R.string.settings_shortcuts_section), 28.dp)
+            GroupCard {
+                SettingRow(
+                    Lucide.Power, Tint.Blue, stringResource(R.string.settings_tile),
+                    tileDevice?.let { stringResource(R.string.settings_tile_desc, it.name) } ?: stringResource(R.string.tile_no_device),
+                ) { tileDialog = true }
+                GroupDivider()
+                SettingRow(
+                    Lucide.Monitor, Tint.Violet, stringResource(R.string.settings_widget_add),
+                    stringResource(R.string.settings_widget_add_desc),
+                ) { requestPinWidget(context) }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    GroupDivider()
+                    SettingRow(
+                        Lucide.Plus, Tint.Green, stringResource(R.string.settings_tile_add),
+                        stringResource(R.string.settings_tile_add_desc),
+                    ) { requestAddTile(context) }
+                }
+            }
+
             SectionTitle(stringResource(R.string.settings_security), 28.dp)
             GroupCard {
                 SettingRow(
@@ -160,6 +182,29 @@ fun SettingsTab(nav: Navigator, modifier: Modifier) {
                 }
             }
         }
+    }
+
+    if (tileDialog) {
+        AlertDialog(
+            onDismissRequest = { tileDialog = false },
+            title = { Text(stringResource(R.string.settings_tile)) },
+            text = {
+                Column {
+                    state.devices.forEach { d ->
+                        ListItem(
+                            headlineContent = { Text(d.name) },
+                            leadingContent = { RadioButton(selected = tileDevice?.id == d.id, onClick = null) },
+                            colors = TransparentListColors,
+                            modifier = Modifier.clickable {
+                                Store.update { it.copy(settings = it.settings.copy(tileDeviceId = d.id)) }
+                                tileDialog = false
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+        )
     }
 
     if (themeDialog) {
@@ -258,4 +303,28 @@ fun AboutScreen(nav: Navigator) {
             )
         }
     }
+}
+
+/** Android 13+: pede ao sistema para adicionar o bloco do LanWake às Configurações rápidas. */
+private fun requestAddTile(context: android.content.Context) {
+    if (Build.VERSION.SDK_INT < 33) return
+    val sbm = context.getSystemService(android.app.StatusBarManager::class.java) ?: return
+    sbm.requestAddTileService(
+        android.content.ComponentName(context, io.github.lanwake.work.WakeTileService::class.java),
+        context.getString(R.string.tile_label),
+        android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_w_power),
+        context.mainExecutor,
+    ) { }
+}
+
+/** Pede ao launcher para fixar o widget grande na tela inicial. */
+private fun requestPinWidget(context: android.content.Context) {
+    val m = android.appwidget.AppWidgetManager.getInstance(context)
+    if (!m.isRequestPinAppWidgetSupported) {
+        android.widget.Toast.makeText(context, R.string.settings_widget_unsupported, android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
+    m.requestPinAppWidget(
+        android.content.ComponentName(context, io.github.lanwake.widget.DeviceWidgetProvider::class.java), null, null,
+    )
 }

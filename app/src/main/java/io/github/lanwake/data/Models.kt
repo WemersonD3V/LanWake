@@ -78,6 +78,8 @@ data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     /** Usa as cores do papel de parede (Material You, Android 12+) no lugar da paleta do app. */
     val dynamicColor: Boolean = false,
+    /** Dispositivo ligado pelo bloco das Configurações rápidas (null = o primeiro da lista). */
+    val tileDeviceId: String? = null,
     val confirmWake: Boolean = false,
     val pingDelaySec: Int = 15,
     val notifications: Boolean = true,
@@ -107,4 +109,6 @@ data class AppState(
     val wolWidgets: Map<Int, String> = emptyMap(),
     /** id do widget -> id do comando SSH. */
     val sshWidgets: Map<Int, String> = emptyMap(),
+    /** id do widget grande (ligar/desligar) -> id do dispositivo. */
+    val deviceWidgets: Map<Int, String> = emptyMap(),
 )

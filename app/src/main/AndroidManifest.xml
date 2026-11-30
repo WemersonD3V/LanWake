@@ -53,6 +53,58 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ssh_widget_info" />
         </receiver>
+        <receiver
+            android:name=".widget.DeviceWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_device_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/device_widget_info" />
+        </receiver>
+        <activity
+            android:name=".widget.DeviceWidgetConfigureActivity"
+            android:exported="true"
+            android:theme="@style/Theme.LanWake">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Ligar/desligar a partir do widget, bloco rápido e atalhos -->
+        <receiver
+            android:name=".work.ControlReceiver"
+            android:exported="false" />
+        <activity
+            android:name=".work.WakeShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".work.ShutdownConfirmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".work.WakeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_w_power"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="false" />
+        </service>
+
         <activity
             android:name=".widget.WolWidgetConfigureActivity"
             android:exported="true"

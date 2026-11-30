@@ -90,6 +90,11 @@ class MainActivity : FragmentActivity() {
             LanWakeTheme {
                 val state by Store.state.collectAsStateWithLifecycle()
                 val locked by AppLock.locked.collectAsStateWithLifecycle()
+                // Mantém atalhos do ícone, widgets e bloco rápido em dia com os dispositivos
+                androidx.compose.runtime.LaunchedEffect(state.devices, state.sshCommands, state.settings.tileDeviceId) {
+                    io.github.lanwake.work.Shortcuts.update(this@MainActivity)
+                    io.github.lanwake.work.DeviceControl.notifySurfaces(this@MainActivity)
+                }
                 val lockOn = state.settings.lockEnabled && state.settings.pinHash != null
                 if (lockOn && locked) LockScreen(this) else AppRoot(nav, this)
             }

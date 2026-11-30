@@ -39,6 +39,7 @@ object Actions {
         val online = Reachability.check(device)
         DeviceStatus.set(device.id, online)
         WolWidgetProvider.updateAll(context)
+        DeviceControl.notifySurfaces(context)
         return online
     }
 

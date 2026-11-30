@@ -39,6 +39,8 @@ data class Device(
     /** Índice na paleta de cores do app; -1 escolhe uma cor automática a partir do id. */
     val color: Int = -1,
     val icon: DeviceIcon = DeviceIcon.PC,
+    /** Comando SSH usado pelo botão "Desligar" (card, widget). */
+    val shutdownCommandId: String? = null,
 ) {
     /** Destino (host, porta) conforme a lista do dispositivo. */
     fun target(): Pair<String, Int> = when (list) {
