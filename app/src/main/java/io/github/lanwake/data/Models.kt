@@ -76,6 +76,8 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 @Serializable
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** Usa as cores do papel de parede (Material You, Android 12+) no lugar da paleta do app. */
+    val dynamicColor: Boolean = false,
     val confirmWake: Boolean = false,
     val pingDelaySec: Int = 15,
     val notifications: Boolean = true,

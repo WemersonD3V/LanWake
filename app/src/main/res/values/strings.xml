@@ -320,4 +320,32 @@
     <string name="lock_device_not_secure_message">App lock needs a device PIN, pattern or password so a forgotten LanWake PIN can be reset.</string>
     <string name="lock_no_device_lock_title">Can\'t reset the PIN here</string>
     <string name="lock_no_device_lock_message">Your device has no screen lock to confirm it\'s you. To remove the app lock, clear LanWake\'s data in device settings or reinstall the app. This deletes your devices and settings.</string>
+    <!-- Redesign -->
+    <string name="add_short">Add</string>
+    <string name="home_network">Network %s</string>
+    <string name="home_off_lan">Not on a local network</string>
+    <string name="home_online_count">%1$d of %2$d on</string>
+    <string name="lan_long">Local (LAN)</string>
+    <string name="wan_long">Remote (WAN)</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="status_on">On</string>
+    <string name="status_off">Off</string>
+    <string name="status_unknown">Checking…</string>
+    <string name="wake_button">WAKE UP</string>
+    <string name="wake_sending">SENDING…</string>
+    <string name="wake_waiting">WAKING UP…</string>
+    <string name="wake_is_on">ALREADY ON</string>
+    <string name="more_options">More options</string>
+    <string name="device_color">Color</string>
+    <string name="device_icon">Icon</string>
+    <string name="icon_pc">Desktop</string>
+    <string name="icon_laptop">Laptop</string>
+    <string name="icon_server">Server</string>
+    <string name="icon_nas">NAS</string>
+    <string name="icon_tv">TV</string>
+    <string name="icon_console">Console</string>
+    <string name="icon_raspberry">Raspberry</string>
+    <string name="icon_other">Other</string>
+    <string name="settings_dynamic_color">Wallpaper colors</string>
+    <string name="settings_dynamic_color_desc">Use your wallpaper colors instead of the LanWake palette (Android 12+)</string>
 </resources>

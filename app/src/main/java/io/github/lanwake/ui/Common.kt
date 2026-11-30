@@ -64,30 +64,9 @@ import io.github.lanwake.R
 import io.github.lanwake.data.Store
 import io.github.lanwake.data.ThemeMode
 
-val OnlineColor = Color(0xFF2E7D32)
-val OfflineColor = Color(0xFFC62828)
+val OnlineColor = Color(0xFF16A34A)
+val OfflineColor = Color(0xFFDC2626)
 
-private val LightColors = lightColorScheme(primary = Color(0xFF2B5EA7), secondary = Color(0xFF4F6B3C))
-private val DarkColors = darkColorScheme(primary = Color(0xFFA8C8FF), secondary = Color(0xFFB6D19E))
-
-@Composable
-fun LanWakeTheme(content: @Composable () -> Unit) {
-    val state by Store.state.collectAsStateWithLifecycle()
-    val dark = when (state.settings.theme) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    val context = LocalContext.current
-    val colors: ColorScheme = when {
-        Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> DarkColors
-        else -> LightColors
-    }
-    MaterialTheme(colorScheme = colors) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

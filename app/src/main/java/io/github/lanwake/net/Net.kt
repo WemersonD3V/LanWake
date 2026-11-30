@@ -95,6 +95,8 @@ object NetInfo {
         private val ip get() = address.address.fold(0L) { acc, b -> (acc shl 8) or (b.toLong() and 0xFF) }
         private val mask get() = if (prefix == 0) 0L else (0xFFFFFFFFL shl (32 - prefix)) and 0xFFFFFFFFL
         val broadcast: String get() = toIp((ip and mask) or (mask.inv() and 0xFFFFFFFFL))
+        /** Endereço da rede em notação CIDR, ex.: 192.168.0.0/24. */
+        val cidr: String get() = "${toIp(ip and mask)}/$prefix"
 
         /** Hosts da rede; redes maiores que /24 são limitadas ao /24 do próprio aparelho. */
         fun hosts(): List<String> {

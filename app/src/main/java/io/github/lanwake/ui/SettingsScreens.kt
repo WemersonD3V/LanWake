@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -68,6 +69,19 @@ fun SettingsTab(nav: Navigator, modifier: Modifier) {
                 supportingContent = { Text(themeLabel(s.theme)) },
                 modifier = Modifier.clickable { themeDialog = true },
             )
+            if (Build.VERSION.SDK_INT >= 31) {
+                ListItem(
+                    leadingContent = { Icon(Icons.Filled.Wallpaper, null) },
+                    headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
+                    supportingContent = { Text(stringResource(R.string.settings_dynamic_color_desc)) },
+                    trailingContent = {
+                        androidx.compose.material3.Switch(checked = s.dynamicColor, onCheckedChange = null)
+                    },
+                    modifier = Modifier.clickable {
+                        Store.update { it.copy(settings = it.settings.copy(dynamicColor = !it.settings.dynamicColor)) }
+                    },
+                )
+            }
             if (Build.VERSION.SDK_INT >= 33) {
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Language, null) },

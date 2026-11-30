@@ -10,6 +10,10 @@ fun newId(): String = Uuid.random().toString()
 @Serializable
 enum class DeviceList { LAN, WAN }
 
+/** Ícone que representa o tipo do dispositivo. */
+@Serializable
+enum class DeviceIcon { PC, LAPTOP, SERVER, NAS, TV, CONSOLE, RASPBERRY, OTHER }
+
 @Serializable
 data class Device(
     val id: String = newId(),
@@ -32,6 +36,9 @@ data class Device(
     val viaVpn: Boolean = false,
     /** Quantos pacotes mandar em cada comando. */
     val burst: Int = 3,
+    /** Índice na paleta de cores do app; -1 escolhe uma cor automática a partir do id. */
+    val color: Int = -1,
+    val icon: DeviceIcon = DeviceIcon.PC,
 ) {
     /** Destino (host, porta) conforme a lista do dispositivo. */
     fun target(): Pair<String, Int> = when (list) {

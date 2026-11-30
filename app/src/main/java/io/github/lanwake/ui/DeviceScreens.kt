@@ -1,6 +1,39 @@
 package io.github.lanwake.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import io.github.lanwake.data.DeviceIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,14 +133,26 @@ fun DevicesTab(nav: Navigator, modifier: Modifier) {
 
     val sentMsg = stringResource(R.string.wake_sent)
     val failMsg = stringResource(R.string.err_wol_failed)
+    val phases = remember { mutableStateMapOf<String, WakePhase>() }
     fun doWake(d: Device) {
         scope.launch {
+            phases[d.id] = WakePhase.SENDING
             val err = Actions.wake(context, d)
-            snackbar.showSnackbar(if (err == null) sentMsg.format(d.name) else "$failMsg: $err")
-            if (err == null && d.host.isNotBlank()) {
-                kotlinx.coroutines.delay(Store.current.settings.pingDelaySec * 1000L)
-                Actions.refreshStatus(context, d)
+            if (err != null) {
+                phases.remove(d.id)
+                snackbar.showSnackbar("$failMsg: $err")
+                return@launch
             }
+            if (d.host.isBlank()) {
+                phases.remove(d.id)
+                snackbar.showSnackbar(sentMsg.format(d.name))
+                return@launch
+            }
+            phases[d.id] = WakePhase.WAITING
+            launch { snackbar.showSnackbar(sentMsg.format(d.name)) }
+            kotlinx.coroutines.delay(Store.current.settings.pingDelaySec * 1000L)
+            Actions.refreshStatus(context, d)
+            phases.remove(d.id)
         }
     }
     fun requestWake(d: Device) {
@@ -119,41 +164,59 @@ fun DevicesTab(nav: Navigator, modifier: Modifier) {
         }
     }
 
+    LightStatusBarIcons()
+    val devices = state.devices.filter { it.list == tab }
+    val withStatus = devices.filter { it.host.isNotBlank() }
+    val onlineCount = withStatus.count { status[it.id] == true }
+    val subnet = remember(refreshing) { NetInfo.localSubnet(context) }
+
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    IconButton(onClick = { refreshAll() }) { Icon(Icons.Filled.Refresh, stringResource(R.string.refresh)) }
-                    IconButton(onClick = { nav.go(Screen.Scan) }) { Icon(Icons.Filled.Radar, stringResource(R.string.scan)) }
-                },
-            )
-        },
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            FloatingActionButton(onClick = { nav.go(Screen.DeviceEdit(null, list = tab)) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.device_add))
+            if (devices.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = { nav.go(Screen.DeviceEdit(null, list = tab)) },
+                    icon = { Icon(Icons.Filled.Add, null) },
+                    text = { Text(stringResource(R.string.add_short)) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(padding)) {
-            TabRow(selectedTabIndex = tab.ordinal) {
-                Tab(selected = tab == DeviceList.LAN, onClick = { tab = DeviceList.LAN }, text = { Text(stringResource(R.string.lan)) })
-                Tab(selected = tab == DeviceList.WAN, onClick = { tab = DeviceList.WAN }, text = { Text(stringResource(R.string.wan)) })
-            }
-            val devices = state.devices.filter { it.list == tab }
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            HomeHeader(
+                subtitle = when {
+                    subnet != null -> stringResource(R.string.home_network, subnet.cidr)
+                    else -> stringResource(R.string.home_off_lan)
+                },
+                onlineText = if (withStatus.isEmpty()) null
+                else if (withStatus.any { status[it.id] == null }) stringResource(R.string.status_unknown)
+                else stringResource(R.string.home_online_count, onlineCount, withStatus.size),
+                anyOnline = onlineCount > 0,
+                refreshing = refreshing,
+                tab = tab,
+                onTab = { tab = it },
+                onRefresh = { refreshAll() },
+                onScan = { nav.go(Screen.Scan) },
+            )
             if (devices.isEmpty()) {
-                EmptyState(stringResource(R.string.no_devices))
+                HomeEmpty(
+                    onAdd = { nav.go(Screen.DeviceEdit(null, list = tab)) },
+                    onScan = { nav.go(Screen.Scan) },
+                )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(devices, key = { it.id }) { d ->
                         DeviceCard(
                             device = d,
                             online = status[d.id],
+                            phase = phases[d.id] ?: WakePhase.IDLE,
                             onWake = { requestWake(d) },
                             onEdit = { nav.go(Screen.DeviceEdit(d.id)) },
                             onMove = { dir -> moveDevice(d, dir) },
@@ -217,38 +280,309 @@ private fun deleteDevice(context: android.content.Context, d: Device) {
     WolWidgetProvider.updateAll(context)
 }
 
+enum class WakePhase { IDLE, SENDING, WAITING }
+
+/** Prévia do card com seletores de cor e de ícone. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppearancePicker(
+    name: String,
+    colorIdx: Int, onColor: (Int) -> Unit,
+    icon: DeviceIcon, onIcon: (DeviceIcon) -> Unit,
+) {
+    val color = DevicePalette[colorIdx]
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = if (LocalDarkTheme.current) 0.dp else 2.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DeviceBadge(icon, color, 60.dp)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(icon.label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.device_color), style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                DevicePalette.forEachIndexed { i, c ->
+                    val selected = i == colorIdx
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                            .padding(if (selected) 4.dp else 0.dp)
+                            .background(deviceGradient(c), CircleShape)
+                            .clip(CircleShape)
+                            .clickable { onColor(i) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (selected) Icon(Icons.Filled.Check, null, Modifier.size(16.dp), tint = Color.White)
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.device_icon), style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(8.dp))
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                maxItemsInEachRow = 4,
+            ) {
+                DeviceIcon.entries.forEach { ic ->
+                    val selected = ic == icon
+                    Column(
+                        Modifier
+                            .width(72.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(if (selected) color.copy(alpha = 0.16f) else Color.Transparent)
+                            .clickable { onIcon(ic) }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(ic.vector, null, tint = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(ic.label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Topo com gradiente: título, rede atual, contagem de online e a chave LAN/WAN. */
+@Composable
+private fun HomeHeader(
+    subtitle: String,
+    onlineText: String?,
+    anyOnline: Boolean,
+    refreshing: Boolean,
+    tab: DeviceList,
+    onTab: (DeviceList) -> Unit,
+    onRefresh: () -> Unit,
+    onScan: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+            .background(LocalBrandGradient.current)
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White,
+                )
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+            }
+            IconButton(onClick = onRefresh) {
+                if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                else Icon(Icons.Filled.Refresh, stringResource(R.string.refresh), tint = Color.White)
+            }
+            IconButton(onClick = onScan) { Icon(Icons.Filled.Radar, stringResource(R.string.scan), tint = Color.White) }
+        }
+        Row(
+            Modifier.padding(top = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LanWanSwitch(tab, onTab, Modifier.weight(1f))
+            onlineText?.let {
+                Row(
+                    Modifier
+                        .background(Color.White.copy(alpha = 0.18f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(8.dp).background(if (anyOnline) Color(0xFF4ADE80) else Color.White.copy(alpha = 0.5f), CircleShape),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(it, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanWanSwitch(tab: DeviceList, onTab: (DeviceList) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.background(Color.White.copy(alpha = 0.18f), CircleShape).padding(4.dp),
+    ) {
+        DeviceList.entries.forEach { l ->
+            val selected = l == tab
+            val bg by animateColorAsState(if (selected) Color.White else Color.Transparent, label = "tab")
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .clickable { onTab(l) }
+                    .padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(if (l == DeviceList.LAN) R.string.lan else R.string.wan),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) LocalBrandAccent.current else Color.White,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeEmpty(onAdd: () -> Unit, onScan: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(112.dp).background(LocalBrandGradient.current, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.PowerSettingsNew, null, Modifier.size(56.dp), tint = Color.White)
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.no_devices),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onAdd, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)) {
+            Icon(Icons.Filled.Add, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.device_add))
+        }
+        TextButton(onClick = onScan) {
+            Icon(Icons.Filled.Radar, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.scan))
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(online: Boolean?, color: Color) {
+    val (text, c) = when (online) {
+        true -> stringResource(R.string.status_on) to OnlineColor
+        false -> stringResource(R.string.status_off) to MaterialTheme.colorScheme.onSurfaceVariant
+        null -> stringResource(R.string.status_unknown) to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        Modifier.background(c.copy(alpha = 0.14f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(7.dp).background(if (online == true) OnlineColor else c.copy(alpha = 0.6f), CircleShape))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = c)
+    }
+}
+
+@Composable
+private fun WakeButton(color: Color, online: Boolean?, phase: WakePhase, onClick: () -> Unit) {
+    val busy = phase != WakePhase.IDLE
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val alpha by pulse.animateFloat(
+        initialValue = 1f, targetValue = 0.55f,
+        animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "alpha",
+    )
+    val isOn = online == true && !busy
+    val shape = CircleShape
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(shape)
+            .then(
+                if (isOn) Modifier.background(OnlineColor.copy(alpha = 0.14f))
+                else Modifier.background(deviceGradient(color), alpha = if (busy) alpha else 1f)
+            )
+            .clickable(enabled = !busy, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val fg = if (isOn) OnlineColor else Color.White
+            when {
+                busy -> CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
+                isOn -> Icon(Icons.Filled.CheckCircle, null, tint = fg, modifier = Modifier.size(20.dp))
+                else -> Icon(Icons.Filled.PowerSettingsNew, null, tint = fg, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(
+                    when {
+                        phase == WakePhase.SENDING -> R.string.wake_sending
+                        phase == WakePhase.WAITING -> R.string.wake_waiting
+                        isOn -> R.string.wake_is_on
+                        else -> R.string.wake_button
+                    }
+                ),
+                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.2.sp),
+                color = fg,
+            )
+        }
+    }
+}
+
 @Composable
 private fun DeviceCard(
     device: Device,
     online: Boolean?,
+    phase: WakePhase,
     onWake: () -> Unit,
     onEdit: () -> Unit,
     onMove: (Int) -> Unit,
     onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().clickable { menu = true }) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusDot(if (device.host.isBlank()) null else online)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(device.name, style = MaterialTheme.typography.titleMedium)
+    val color = deviceColor(device)
+    val st = if (device.host.isBlank()) null else online
+    Surface(
+        onClick = onEdit,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = if (LocalDarkTheme.current) 0.dp else 2.dp,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            DeviceBadge(device.icon, color)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(device.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOf(device.mac, device.host.ifBlank { null }).filterNotNull().joinToString(" · "),
+                    device.host.ifBlank { device.mac },
                     style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (device.host.isNotBlank() && online != null) {
-                    Text(
-                        stringResource(if (online) R.string.status_online else R.string.status_offline),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (online) OnlineColor else OfflineColor,
-                    )
+                if (device.host.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    StatusPill(st, color)
                 }
             }
-            FilledIconButton(onClick = onWake) {
-                Icon(Icons.Filled.PowerSettingsNew, stringResource(R.string.wake_action))
-            }
             Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                         onClick = { menu = false; onEdit() })
@@ -260,6 +594,9 @@ private fun DeviceCard(
                         onClick = { menu = false; onDelete() })
                 }
             }
+          }
+          Spacer(Modifier.height(14.dp))
+          WakeButton(color, st, phase, onWake)
         }
     }
 }
@@ -284,6 +621,10 @@ fun DeviceEditScreen(nav: Navigator, screen: Screen.DeviceEdit) {
     var secureOn by remember { mutableStateOf(existing?.secureOn ?: "") }
     var viaVpn by remember { mutableStateOf(existing?.viaVpn ?: false) }
     var burst by remember { mutableStateOf((existing?.burst ?: 3).toFloat()) }
+    var colorIdx by remember {
+        mutableIntStateOf(existing?.let { deviceColorIndex(it) } ?: (Store.current.devices.size % DevicePalette.size))
+    }
+    var icon by remember { mutableStateOf(existing?.icon ?: DeviceIcon.PC) }
     var showErrors by remember { mutableStateOf(false) }
 
     val required = stringResource(R.string.error_required)
@@ -320,6 +661,8 @@ fun DeviceEditScreen(nav: Navigator, screen: Screen.DeviceEdit) {
                     secureOn = secureOn.takeIf { it.isNotBlank() }?.let { Mac.format(it) } ?: "",
                     viaVpn = viaVpn,
                     burst = burst.toInt(),
+                    color = colorIdx,
+                    icon = icon,
                 )
                 Store.update { st ->
                     if (existing == null) st.copy(devices = st.devices + d)
@@ -331,6 +674,11 @@ fun DeviceEditScreen(nav: Navigator, screen: Screen.DeviceEdit) {
         },
     ) { padding ->
         FormColumn(padding) {
+            AppearancePicker(
+                name = name.ifBlank { stringResource(R.string.device_name) },
+                colorIdx = colorIdx, onColor = { colorIdx = it },
+                icon = icon, onIcon = { icon = it },
+            )
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(
                     selected = list == DeviceList.LAN, onClick = { list = DeviceList.LAN },
