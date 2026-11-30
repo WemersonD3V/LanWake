@@ -368,4 +368,10 @@
     <string name="settings_widget_add">Adicionar widget à tela inicial</string>
     <string name="settings_widget_add_desc">Status com botões Ligar e Desligar</string>
     <string name="settings_widget_unsupported">Seu launcher não permite isso. Segure na tela inicial → Widgets → LanWake.</string>
+    <string name="scan_searching">Procurando… %1$d encontrados</string>
+    <string name="scan_found">%1$d aparelhos encontrados</string>
+    <string name="scan_already_added">Já cadastrado</string>
+    <string name="scan_probably_router">Provavelmente o roteador</string>
+    <string name="scan_mac_unknown">MAC oculto pelo Android</string>
+    <string name="scan_again">Varrer novamente</string>
 </resources>

@@ -28,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -795,30 +796,67 @@ fun ScanScreen(nav: Navigator) {
         }
     }
 
+    val state by Store.state.collectAsStateWithLifecycle()
+    val subnet = remember { NetInfo.localSubnet(context) }
+    val scanning = job != null
+    val known = state.devices.map { it.host.trim() }.toSet()
+
     SubScreen(title = stringResource(R.string.scan), onBack = { job?.cancel(); nav.back() }) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            if (!onLan) {
-                EmptyState(stringResource(R.string.scan_no_lan))
-                return@Column
+        if (!onLan) {
+            Box(Modifier.padding(padding)) { EmptyState(stringResource(R.string.scan_no_lan)) }
+            return@SubScreen
+        }
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item {
+                ScanHero(
+                    scanning = scanning,
+                    started = started,
+                    subtitle = when {
+                        scanning -> stringResource(R.string.scan_searching, hits.size)
+                        started -> stringResource(R.string.scan_found, hits.size)
+                        else -> subnet?.let { stringResource(R.string.home_network, it.cidr) } ?: ""
+                    },
+                    onToggle = { if (scanning) { job?.cancel(); job = null } else start() },
+                )
             }
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (job == null) Button(onClick = { start() }) { Text(stringResource(R.string.scan_start)) }
-                else OutlinedButton(onClick = { job?.cancel(); job = null }) { Text(stringResource(R.string.scan_stop)) }
-                if (job != null) CircularProgressIndicator(Modifier.padding(start = 16.dp))
+            item {
+                Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) { InfoText(stringResource(R.string.scan_mac_note)) }
             }
-            Box(Modifier.padding(horizontal = 16.dp)) { InfoText(stringResource(R.string.scan_mac_note)) }
-            when {
-                !started -> EmptyState(stringResource(R.string.scan_empty))
-                hits.isEmpty() && job == null -> EmptyState(stringResource(R.string.scan_no_devices))
-                else -> LazyColumn {
-                    items(hits.sortedBy { ipKey(it.ip) }, key = { it.ip }) { h ->
-                        ListItem(
-                            headlineContent = { Text(h.hostname ?: h.ip) },
-                            supportingContent = listOfNotNull(h.ip.takeIf { h.hostname != null }, h.mac)
-                                .joinToString(" · ").takeIf { it.isNotBlank() }?.let { { Text(it) } },
-                            trailingContent = { Icon(Lucide.Plus, stringResource(R.string.scan_save_to)) },
-                            modifier = Modifier.clickable { saveFor = h },
-                        )
+            if (started && hits.isEmpty() && !scanning) {
+                item { Box(Modifier.height(240.dp)) { EmptyState(stringResource(R.string.scan_no_devices)) } }
+            }
+            items(hits.sortedBy { ipKey(it.ip) }, key = { it.ip }) { h ->
+                val already = h.ip in known
+                val color = DevicePalette[(ipKey(h.ip) % DevicePalette.size).toInt()]
+                ListCard(onClick = { saveFor = h }) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconTile(if (h.ip.endsWith(".1")) Lucide.Server else Lucide.Monitor, color, 44.dp)
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Text(h.hostname ?: h.ip, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                listOfNotNull(h.ip.takeIf { h.hostname != null }, h.mac).joinToString(" · ").ifBlank {
+                                    stringResource(if (h.ip.endsWith(".1")) R.string.scan_probably_router else R.string.scan_mac_unknown)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (already) {
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    Modifier.background(OnlineColor.copy(alpha = 0.14f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Lucide.Check, null, Modifier.size(14.dp), tint = OnlineColor)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.scan_already_added), style = MaterialTheme.typography.labelMedium, color = OnlineColor)
+                                }
+                            }
+                        }
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Lucide.Plus, stringResource(R.string.scan_save_to), tint = color) }
                     }
                 }
             }
@@ -841,6 +879,54 @@ fun ScanScreen(nav: Navigator) {
                 }) { Text(stringResource(R.string.scan_save_wan)) }
             },
         )
+    }
+}
+
+/** Radar em gradiente com anéis animados enquanto a varredura roda. */
+@Composable
+private fun ScanHero(scanning: Boolean, started: Boolean, subtitle: String, onToggle: () -> Unit) {
+    val t = rememberInfiniteTransition(label = "radar")
+    val ring by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600)), label = "ring")
+    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "spin")
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
+            val brand = MaterialTheme.colorScheme.primary
+            if (scanning) {
+                listOf(0f, 0.5f).forEach { offset ->
+                    val f = (ring + offset) % 1f
+                    Box(
+                        Modifier
+                            .size(120.dp + 100.dp * f)
+                            .border(2.dp, brand.copy(alpha = (1f - f) * 0.6f), CircleShape),
+                    )
+                }
+            }
+            Box(
+                Modifier
+                    .size(132.dp)
+                    .clip(CircleShape)
+                    .background(LocalBrandGradient.current)
+                    .clickable(onClick = onToggle),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Lucide.Radar, null,
+                    Modifier.size(56.dp).then(if (scanning) Modifier.graphicsLayer { rotationZ = spin } else Modifier),
+                    tint = Color.White,
+                )
+            }
+        }
+        Text(
+            stringResource(when { scanning -> R.string.scan_stop; started -> R.string.scan_again; else -> R.string.scan_start }),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

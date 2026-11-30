@@ -381,4 +381,10 @@
     <string name="settings_widget_add">Add widget to home screen</string>
     <string name="settings_widget_add_desc">Status with Wake and Shut down buttons</string>
     <string name="settings_widget_unsupported">Your launcher does not support this. Long-press the home screen → Widgets → LanWake.</string>
+    <string name="scan_searching">Searching… %1$d found</string>
+    <string name="scan_found">%1$d devices found</string>
+    <string name="scan_already_added">Already added</string>
+    <string name="scan_probably_router">Probably your router</string>
+    <string name="scan_mac_unknown">MAC hidden by Android</string>
+    <string name="scan_again">Scan again</string>
 </resources>
