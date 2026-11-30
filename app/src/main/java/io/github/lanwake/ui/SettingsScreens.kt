@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -60,109 +62,103 @@ fun SettingsTab(nav: Navigator, modifier: Modifier) {
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
     }
 
-    Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
-            SectionTitle(stringResource(R.string.settings_general))
-            ListItem(
-                leadingContent = { Icon(Icons.Filled.Palette, null) },
-                headlineContent = { Text(stringResource(R.string.settings_theme)) },
-                supportingContent = { Text(themeLabel(s.theme)) },
-                modifier = Modifier.clickable { themeDialog = true },
-            )
-            if (Build.VERSION.SDK_INT >= 31) {
-                ListItem(
-                    leadingContent = { Icon(Icons.Filled.Wallpaper, null) },
-                    headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
-                    supportingContent = { Text(stringResource(R.string.settings_dynamic_color_desc)) },
-                    trailingContent = {
-                        androidx.compose.material3.Switch(checked = s.dynamicColor, onCheckedChange = null)
-                    },
-                    modifier = Modifier.clickable {
-                        Store.update { it.copy(settings = it.settings.copy(dynamicColor = !it.settings.dynamicColor)) }
-                    },
-                )
+    Column(modifier.fillMaxSize()) {
+        TabHeader(stringResource(R.string.tab_settings))
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SectionTitle(stringResource(R.string.settings_general), 28.dp)
+            GroupCard {
+                SettingRow(Lucide.Palette, Tint.Violet, stringResource(R.string.settings_theme), themeLabel(s.theme)) {
+                    themeDialog = true
+                }
+                if (Build.VERSION.SDK_INT >= 31) {
+                    GroupDivider()
+                    SettingRow(
+                        Lucide.Image, Tint.Pink, stringResource(R.string.settings_dynamic_color),
+                        stringResource(R.string.settings_dynamic_color_desc),
+                        trailing = { Switch(checked = s.dynamicColor, onCheckedChange = null) },
+                    ) { Store.update { it.copy(settings = it.settings.copy(dynamicColor = !it.settings.dynamicColor)) } }
+                }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    GroupDivider()
+                    SettingRow(
+                        Lucide.Languages, Tint.Blue, stringResource(R.string.settings_language),
+                        stringResource(R.string.settings_language_desc),
+                    ) {
+                        context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${context.packageName}")))
+                    }
+                }
             }
-            if (Build.VERSION.SDK_INT >= 33) {
-                ListItem(
-                    leadingContent = { Icon(Icons.Filled.Language, null) },
-                    headlineContent = { Text(stringResource(R.string.settings_language)) },
-                    supportingContent = { Text(stringResource(R.string.settings_language_desc)) },
-                    modifier = Modifier.clickable {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:${context.packageName}"))
-                        )
-                    },
-                )
-            }
-            SwitchRow(
-                stringResource(R.string.settings_confirm_wake), s.confirmWake,
-                subtitle = stringResource(R.string.settings_confirm_wake_desc),
-            ) { on -> Store.update { it.copy(settings = it.settings.copy(confirmWake = on)) } }
-            SwitchRow(
-                stringResource(R.string.settings_notifications), s.notifications,
-                subtitle = stringResource(R.string.settings_notifications_desc),
-            ) { on -> Store.update { it.copy(settings = it.settings.copy(notifications = on)) } }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_ping_delay, delay.toInt())) },
-                supportingContent = {
-                    Column {
-                        Text(stringResource(R.string.settings_ping_delay_desc))
+
+            SectionTitle(stringResource(R.string.settings_wake_section), 28.dp)
+            GroupCard {
+                SettingRow(
+                    Lucide.Zap, Tint.Amber, stringResource(R.string.settings_confirm_wake),
+                    stringResource(R.string.settings_confirm_wake_desc),
+                    trailing = { Switch(checked = s.confirmWake, onCheckedChange = null) },
+                ) { Store.update { it.copy(settings = it.settings.copy(confirmWake = !it.settings.confirmWake)) } }
+                GroupDivider()
+                SettingRow(
+                    Lucide.Bell, Tint.Orange, stringResource(R.string.settings_notifications),
+                    stringResource(R.string.settings_notifications_desc),
+                    trailing = { Switch(checked = s.notifications, onCheckedChange = null) },
+                ) { Store.update { it.copy(settings = it.settings.copy(notifications = !it.settings.notifications)) } }
+                GroupDivider()
+                SettingRow(
+                    Lucide.Timer, Tint.Cyan, stringResource(R.string.settings_ping_delay, delay.toInt()),
+                    stringResource(R.string.settings_ping_delay_desc),
+                    below = {
                         Slider(
                             value = delay, onValueChange = { delay = it }, valueRange = 5f..80f,
                             onValueChangeFinished = {
                                 Store.update { it.copy(settings = it.settings.copy(pingDelaySec = delay.toInt())) }
                             },
                         )
-                    }
-                },
-            )
-
-            SectionTitle(stringResource(R.string.settings_security))
-            ListItem(
-                leadingContent = { Icon(Icons.Filled.Lock, null) },
-                headlineContent = { Text(stringResource(R.string.lock_title)) },
-                supportingContent = {
-                    Text(stringResource(if (s.lockEnabled) R.string.status_active else R.string.status_inactive))
-                },
-                modifier = Modifier.clickable { nav.go(Screen.LockSettings) },
-            )
-
-            SectionTitle(stringResource(R.string.settings_background))
-            ListItem(
-                leadingContent = { Icon(Icons.Filled.BatteryAlert, null) },
-                headlineContent = { Text(stringResource(R.string.settings_battery)) },
-                supportingContent = {
-                    Text(stringResource(if (ignoringBattery) R.string.status_active else R.string.settings_battery_desc))
-                },
-                modifier = Modifier.clickable(enabled = !ignoringBattery) {
-                    context.startActivity(
-                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
-                    )
-                },
-            )
-            if (Build.VERSION.SDK_INT >= 31) {
-                val exact = Scheduling.canScheduleExact(context)
-                ListItem(
-                    leadingContent = { Icon(Icons.Filled.Schedule, null) },
-                    headlineContent = { Text(stringResource(R.string.settings_exact_alarms)) },
-                    supportingContent = {
-                        Text(stringResource(if (exact) R.string.status_active else R.string.exact_alarm_warning))
-                    },
-                    modifier = Modifier.clickable {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
-                        )
                     },
                 )
             }
 
-            SectionTitle(stringResource(R.string.about))
-            ListItem(
-                leadingContent = { Icon(Icons.Filled.Info, null) },
-                headlineContent = { Text(stringResource(R.string.about)) },
-                supportingContent = { Text(stringResource(R.string.about_desc)) },
-                modifier = Modifier.clickable { nav.go(Screen.About) },
-            )
+            SectionTitle(stringResource(R.string.settings_security), 28.dp)
+            GroupCard {
+                SettingRow(
+                    Lucide.Lock, Tint.Green, stringResource(R.string.lock_title),
+                    stringResource(if (s.lockEnabled) R.string.status_active else R.string.status_inactive),
+                ) { nav.go(Screen.LockSettings) }
+            }
+
+            SectionTitle(stringResource(R.string.settings_background), 28.dp)
+            GroupCard {
+                SettingRow(
+                    Lucide.BatteryWarning, Tint.Red, stringResource(R.string.settings_battery),
+                    stringResource(if (ignoringBattery) R.string.status_active else R.string.settings_battery_desc),
+                    trailing = if (ignoringBattery) { { Icon(Lucide.CircleCheck, null, tint = OnlineColor) } } else null,
+                    onClick = if (ignoringBattery) null else { {
+                        context.startActivity(
+                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+                        )
+                    } },
+                )
+                if (Build.VERSION.SDK_INT >= 31) {
+                    val exact = Scheduling.canScheduleExact(context)
+                    GroupDivider()
+                    SettingRow(
+                        Lucide.Clock, Tint.Blue, stringResource(R.string.settings_exact_alarms),
+                        stringResource(if (exact) R.string.status_active else R.string.exact_alarm_warning),
+                        trailing = if (exact) { { Icon(Lucide.CircleCheck, null, tint = OnlineColor) } } else null,
+                    ) {
+                        context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+                    }
+                }
+            }
+
+            SectionTitle(stringResource(R.string.about), 28.dp)
+            GroupCard {
+                SettingRow(Lucide.Info, Tint.Violet, stringResource(R.string.about), stringResource(R.string.about_desc)) {
+                    nav.go(Screen.About)
+                }
+            }
         }
     }
 
@@ -255,6 +251,8 @@ fun AboutScreen(nav: Navigator) {
                 Kotlin, kotlinx.coroutines, kotlinx.serialization — Apache License 2.0
                 JSch (mwiede/jsch) — BSD-3-Clause / ISC
                 Material Icons — Apache License 2.0
+                Lucide Icons — ISC License
+                Plus Jakarta Sans — SIL Open Font License 1.1
                 """.trimIndent(),
                 style = MaterialTheme.typography.bodySmall,
             )

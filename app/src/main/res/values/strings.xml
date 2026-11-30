@@ -347,5 +347,13 @@
     <string name="icon_raspberry">Raspberry</string>
     <string name="icon_other">Other</string>
     <string name="settings_dynamic_color">Wallpaper colors</string>
-    <string name="settings_dynamic_color_desc">Use your wallpaper colors instead of the LanWake palette (Android 12+)</string>
+    <string name="settings_dynamic_color_desc">Use your wallpaper colors</string>
+    <string name="settings_wake_section">Waking up</string>
+    <string name="tools_subtitle">Automate and control your devices</string>
+    <string name="tile_scheduler">Wake at set times</string>
+    <string name="tile_monitor">Alerts when offline</string>
+    <string name="tile_ssh">Shut down and more</string>
+    <string name="tile_keys">Passwordless login</string>
+    <string name="tile_automations_title">Automations</string>
+    <string name="tile_automations">Tasker, MacroDroid…</string>
 </resources>

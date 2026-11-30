@@ -6,6 +6,18 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -83,28 +95,79 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToolsTab(nav: Navigator, modifier: Modifier) {
-    Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_tools)) }) }) { padding ->
+    val state by Store.state.collectAsStateWithLifecycle()
+    val tools = listOf(
+        ToolItem(Lucide.Clock, Tint.Amber, R.string.scheduler_title, R.string.tile_scheduler, state.schedules.size) { nav.go(Screen.Schedules) },
+        ToolItem(Lucide.Activity, Tint.Green, R.string.monitor_title, R.string.tile_monitor, state.monitors.size) { nav.go(Screen.Monitors) },
+        ToolItem(Lucide.Terminal, Tint.Violet, R.string.ssh_commands_title, R.string.tile_ssh, state.sshCommands.size) { nav.go(Screen.SshCommands) },
+        ToolItem(Lucide.KeyRound, Tint.Pink, R.string.ssh_keys_title, R.string.tile_keys, state.sshKeys.size) { nav.go(Screen.SshKeys) },
+        ToolItem(Lucide.Workflow, Tint.Cyan, R.string.tile_automations_title, R.string.tile_automations, null) { nav.go(Screen.Automations) },
+    )
+    Column(modifier.fillMaxSize()) {
+        TabHeader(stringResource(R.string.tab_tools), stringResource(R.string.tools_subtitle))
         Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ToolCard(Icons.Filled.Schedule, R.string.scheduler_title, R.string.scheduler_desc) { nav.go(Screen.Schedules) }
-            ToolCard(Icons.Filled.MonitorHeart, R.string.monitor_title, R.string.monitor_desc) { nav.go(Screen.Monitors) }
-            ToolCard(Icons.Filled.Terminal, R.string.ssh_commands_title, R.string.ssh_commands_desc) { nav.go(Screen.SshCommands) }
-            ToolCard(Icons.Filled.Key, R.string.ssh_keys_title, R.string.ssh_keys_desc) { nav.go(Screen.SshKeys) }
-            ToolCard(Icons.Filled.AutoMode, R.string.automations_title, R.string.automations_desc) { nav.go(Screen.Automations) }
+            tools.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Max)) {
+                    row.forEach { ToolTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
         }
     }
 }
 
+private class ToolItem(
+    val icon: ImageVector,
+    val color: Color,
+    val title: Int,
+    val desc: Int,
+    val count: Int?,
+    val onClick: () -> Unit,
+)
+
 @Composable
-private fun ToolCard(icon: ImageVector, title: Int, desc: Int, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        ListItem(
-            leadingContent = { Icon(icon, null) },
-            headlineContent = { Text(stringResource(title)) },
-            supportingContent = { Text(stringResource(desc)) },
-        )
+private fun ToolTile(t: ToolItem, modifier: Modifier) {
+    Surface(
+        onClick = t.onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = Color.Transparent,
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(deviceGradient(t.color))
+                .padding(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(44.dp).background(Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(t.icon, null, tint = Color.White) }
+                Spacer(Modifier.weight(1f))
+                if (t.count != null && t.count > 0) {
+                    Text(
+                        t.count.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                        modifier = Modifier.background(Color.White.copy(alpha = 0.22f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(stringResource(t.title), style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(t.desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -121,7 +184,7 @@ fun ExactAlarmWarning() {
         },
     ) {
         ListItem(
-            leadingContent = { Icon(Icons.Filled.Warning, null) },
+            leadingContent = { Icon(Lucide.TriangleAlert, null) },
             headlineContent = { Text(stringResource(R.string.exact_alarm_warning)) },
         )
     }
@@ -158,7 +221,7 @@ fun SchedulesScreen(nav: Navigator) {
         onBack = { nav.back() },
         fab = {
             FloatingActionButton(onClick = { nav.go(Screen.ScheduleEdit(null)) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.scheduler_add))
+                Icon(Lucide.Plus, stringResource(R.string.scheduler_add))
             }
         },
     ) { padding ->
@@ -166,11 +229,13 @@ fun SchedulesScreen(nav: Navigator) {
             ExactAlarmWarning()
             if (state.schedules.isEmpty()) {
                 EmptyState(stringResource(R.string.scheduler_empty), stringResource(R.string.scheduler_empty_hint))
-            } else LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+            } else LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp)) {
                 items(state.schedules, key = { it.id }) { s ->
                     val names = s.deviceIds.mapNotNull { Store.device(it)?.name }.joinToString()
+                    ListCard(onClick = { nav.go(Screen.ScheduleEdit(s.id)) }) {
                     ListItem(
-                        headlineContent = { Text(names.ifBlank { stringResource(R.string.scheduler_no_devices) }) },
+                        leadingContent = { IconTile(Lucide.Clock, if (s.enabled) Tint.Amber else Color.Gray, 44.dp) },
+                        headlineContent = { Text(names.ifBlank { stringResource(R.string.scheduler_no_devices) }, style = MaterialTheme.typography.titleMedium) },
                         supportingContent = {
                             Column {
                                 Text(scheduleDescription(s))
@@ -185,8 +250,9 @@ fun SchedulesScreen(nav: Navigator) {
                                 Scheduling.arm(context, u)
                             })
                         },
-                        modifier = Modifier.clickable { nav.go(Screen.ScheduleEdit(s.id)) },
+                        colors = TransparentListColors,
                     )
+                    }
                 }
             }
         }
@@ -216,7 +282,7 @@ fun ScheduleEditScreen(nav: Navigator, id: String?) {
         title = stringResource(if (existing == null) R.string.scheduler_new else R.string.scheduler_edit),
         onBack = { nav.back() },
         actions = {
-            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Lucide.Trash2, stringResource(R.string.delete)) }
             TextButton(onClick = {
                 error = when {
                     s.deviceIds.isEmpty() -> errDevice
@@ -369,19 +435,26 @@ fun MonitorsScreen(nav: Navigator) {
         onBack = { nav.back() },
         fab = {
             FloatingActionButton(onClick = { nav.go(Screen.MonitorEdit(null)) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.monitor_add))
+                Icon(Lucide.Plus, stringResource(R.string.monitor_add))
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             ExactAlarmWarning()
             if (state.monitors.isEmpty()) EmptyState(stringResource(R.string.monitor_empty))
-            else LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+            else LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp)) {
                 items(state.monitors, key = { it.id }) { m ->
                     val d = Store.device(m.deviceId)
+                    ListCard(onClick = { nav.go(Screen.MonitorEdit(m.id)) }) {
                     ListItem(
-                        leadingContent = { StatusDot(m.online) },
-                        headlineContent = { Text(d?.name ?: "?") },
+                        leadingContent = {
+                            IconTile(
+                                Lucide.Activity,
+                                when (m.online) { true -> Tint.Green; false -> Tint.Red; null -> Color.Gray },
+                                44.dp,
+                            )
+                        },
+                        headlineContent = { Text(d?.name ?: "?", style = MaterialTheme.typography.titleMedium) },
                         supportingContent = {
                             Column {
                                 Text(intervalLabel(m.intervalMinutes))
@@ -402,8 +475,9 @@ fun MonitorsScreen(nav: Navigator) {
                                 Scheduling.armMonitor(context, u, immediately = true)
                             })
                         },
-                        modifier = Modifier.clickable { nav.go(Screen.MonitorEdit(m.id)) },
+                        colors = TransparentListColors,
                     )
+                    }
                 }
             }
         }
@@ -434,7 +508,7 @@ fun MonitorEditScreen(nav: Navigator, id: String?) {
         title = stringResource(if (existing == null) R.string.monitor_add else R.string.monitor_edit),
         onBack = { nav.back() },
         actions = {
-            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Lucide.Trash2, stringResource(R.string.delete)) }
             TextButton(onClick = {
                 val d = Store.device(m.deviceId)
                 error = when {

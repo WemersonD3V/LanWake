@@ -38,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lanwake.R
 import io.github.lanwake.data.Store
@@ -45,12 +48,17 @@ import io.github.lanwake.security.AppLock
 import kotlinx.coroutines.delay
 
 @Composable
-fun PinDots(count: Int) {
+fun PinDots(count: Int, onGradient: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         repeat(AppLock.PIN_LENGTH) { i ->
             Box(
                 Modifier.size(16.dp).clip(CircleShape).background(
-                    if (i < count) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                    when {
+                        onGradient && i < count -> Color.White
+                        onGradient -> Color.White.copy(alpha = 0.3f)
+                        i < count -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    }
                 )
             )
         }
@@ -60,6 +68,7 @@ fun PinDots(count: Int) {
 @Composable
 fun PinPad(
     enabled: Boolean = true,
+    onGradient: Boolean = false,
     onDigit: (Char) -> Unit,
     onDelete: () -> Unit,
     extra: (@Composable () -> Unit)? = null,
@@ -68,15 +77,15 @@ fun PinPad(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         rows.forEach { r ->
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                r.forEach { c -> Key(c.toString(), enabled) { onDigit(c) } }
+                r.forEach { c -> Key(c.toString(), enabled, onGradient) { onDigit(c) } }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) { extra?.invoke() }
-            Key("0", enabled) { onDigit('0') }
+            Key("0", enabled, onGradient) { onDigit('0') }
             Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                 IconButton(onClick = onDelete, enabled = enabled) {
-                    Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.lock_delete_digit))
+                    Icon(Lucide.Delete, stringResource(R.string.lock_delete_digit), tint = if (onGradient) Color.White else LocalContentColor.current)
                 }
             }
         }
@@ -84,8 +93,14 @@ fun PinPad(
 }
 
 @Composable
-private fun Key(label: String, enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(72.dp), shape = CircleShape) {
+private fun Key(label: String, enabled: Boolean, onGradient: Boolean, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick, enabled = enabled, modifier = Modifier.size(76.dp), shape = CircleShape,
+        colors = if (onGradient) ButtonDefaults.filledTonalButtonColors(
+            containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White,
+            disabledContainerColor = Color.White.copy(alpha = 0.06f), disabledContentColor = Color.White.copy(alpha = 0.4f),
+        ) else ButtonDefaults.filledTonalButtonColors(),
+    ) {
         Text(label, style = MaterialTheme.typography.headlineSmall)
     }
 }
@@ -111,22 +126,27 @@ fun LockScreen(activity: MainActivity) {
         }
     }
 
+    LightStatusBarIcons()
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(LocalBrandGradient.current).safeDrawingPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Filled.Lock, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.lock_enter_pin), style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(20.dp))
-        PinDots(pin.length)
+        Box(
+            Modifier.size(80.dp).background(Color.White.copy(alpha = 0.18f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Lucide.Lock, null, Modifier.size(36.dp), tint = Color.White) }
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.lock_enter_pin), style = MaterialTheme.typography.titleLarge, color = Color.White)
+        Spacer(Modifier.height(24.dp))
+        PinDots(pin.length, onGradient = true)
         Spacer(Modifier.height(12.dp))
         val info = if (remaining > 0) stringResource(R.string.lock_locked_out, (remaining + 999) / 1000) else message
-        Text(info ?: " ", color = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.height(20.dp))
+        Text(info ?: " ", color = Color(0xFFFFD1D1), style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(24.dp))
         PinPad(
             enabled = remaining <= 0,
+            onGradient = true,
             onDigit = { d ->
                 if (pin.length < AppLock.PIN_LENGTH) pin += d
                 if (pin.length == AppLock.PIN_LENGTH) {
@@ -143,7 +163,7 @@ fun LockScreen(activity: MainActivity) {
             extra = if (state.settings.biometric && activity.biometricAvailable()) {
                 {
                     IconButton(onClick = { activity.promptBiometric { AppLock.unlock() } }) {
-                        Icon(Icons.Filled.Fingerprint, stringResource(R.string.lock_use_biometric), Modifier.size(36.dp))
+                        Icon(Lucide.Fingerprint, stringResource(R.string.lock_use_biometric), Modifier.size(36.dp), tint = Color.White)
                     }
                 }
             } else null,
@@ -152,7 +172,7 @@ fun LockScreen(activity: MainActivity) {
         TextButton(onClick = {
             if (activity.deviceSecure()) activity.confirmDeviceCredential { AppLock.disable() }
             else showNoDeviceLock = true
-        }) { Text(stringResource(R.string.lock_forgot_pin)) }
+        }) { Text(stringResource(R.string.lock_forgot_pin), color = Color.White) }
     }
 
     if (showNoDeviceLock) {

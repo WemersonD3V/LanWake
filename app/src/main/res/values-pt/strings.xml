@@ -334,5 +334,13 @@
     <string name="icon_raspberry">Raspberry</string>
     <string name="icon_other">Outro</string>
     <string name="settings_dynamic_color">Cores do papel de parede</string>
-    <string name="settings_dynamic_color_desc">Usar as cores do papel de parede no lugar da paleta do LanWake (Android 12+)</string>
+    <string name="settings_dynamic_color_desc">Usa as cores do seu papel de parede</string>
+    <string name="settings_wake_section">Ao ligar</string>
+    <string name="tools_subtitle">Automatize e controle seus dispositivos</string>
+    <string name="tile_scheduler">Ligar em horários</string>
+    <string name="tile_monitor">Alerta quando cair</string>
+    <string name="tile_ssh">Desligar e muito mais</string>
+    <string name="tile_keys">Entrar sem senha</string>
+    <string name="tile_automations_title">Automações</string>
+    <string name="tile_automations">Tasker, MacroDroid…</string>
 </resources>

@@ -6,6 +6,16 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -123,33 +133,52 @@ fun SshCommandsScreen(nav: Navigator) {
         actions = { TextButton(onClick = { nav.go(Screen.SshKeys) }) { Text(stringResource(R.string.ssh_manage_keys)) } },
         fab = {
             FloatingActionButton(onClick = { nav.go(Screen.SshCommandEdit(null)) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.ssh_add_command))
+                Icon(Lucide.Plus, stringResource(R.string.ssh_add_command))
             }
         },
         snackbar = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             if (state.sshCommands.isEmpty()) EmptyState(stringResource(R.string.ssh_empty))
-            else LazyColumn(contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 88.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            else LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp)) {
                 items(state.sshCommands, key = { it.id }) { c ->
                     val keyMissing = c.keyId != null && state.sshKeys.none { it.id == c.keyId }
-                    Card(Modifier.fillMaxWidth().clickable { nav.go(Screen.SshCommandEdit(c.id)) }) {
-                        ListItem(
-                            headlineContent = { Text(c.title) },
-                            supportingContent = {
-                                Column {
-                                    Text("${c.username}@${c.host}:${c.port}")
-                                    Text(c.command, fontFamily = FontFamily.Monospace, maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                                    if (keyMissing) Text(stringResource(R.string.ssh_needs_attention), color = MaterialTheme.colorScheme.error)
-                                }
-                            },
-                            trailingContent = {
-                                if (c.id in running) CircularProgressIndicator()
-                                else IconButton(onClick = { run(c) }, enabled = !keyMissing) {
-                                    Icon(Icons.Filled.PlayArrow, stringResource(R.string.ssh_run))
-                                }
-                            },
-                        )
+                    val (icon, color) = commandLook(c.command)
+                    ListCard(onClick = { nav.go(Screen.SshCommandEdit(c.id)) }) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(icon, color, 44.dp)
+                            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                                Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "${c.username}@${c.host}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    c.command,
+                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                                if (keyMissing) Text(stringResource(R.string.ssh_needs_attention), color = MaterialTheme.colorScheme.error)
+                            }
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(if (keyMissing) MaterialTheme.colorScheme.surfaceContainerHighest else color.copy(alpha = 0.16f))
+                                    .clickable(enabled = !keyMissing && c.id !in running) { run(c) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (c.id in running) CircularProgressIndicator(Modifier.size(20.dp), color = color, strokeWidth = 2.dp)
+                                else Icon(Lucide.Play, stringResource(R.string.ssh_run), tint = color, modifier = Modifier.size(20.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -161,14 +190,31 @@ fun SshCommandsScreen(nav: Navigator) {
             onDismissRequest = { output = null },
             title = { Text(cmd.title) },
             text = {
-                Column {
-                    if (r.exitCode != 0) {
-                        Text(stringResource(R.string.ssh_exit_code, r.exitCode), color = MaterialTheme.colorScheme.error)
-                    }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(TerminalBg, RoundedCornerShape(16.dp))
+                        .padding(14.dp),
+                ) {
+                    Text(
+                        "${cmd.username}@${cmd.host} \$ ${cmd.command}",
+                        fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+                        color = TerminalDim, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
                     SelectionContainer {
                         Text(
                             r.output, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                            color = TerminalFg,
+                            modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                        )
+                    }
+                    if (r.exitCode != 0) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.ssh_exit_code, r.exitCode),
+                            fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFFF7B72),
                         )
                     }
                 }
@@ -191,6 +237,23 @@ fun SshCommandsScreen(nav: Navigator) {
             onDismiss = { hostKeyChange = null },
         )
     }
+}
+
+private val TerminalBg = Color(0xFF0D1117)
+private val TerminalFg = Color(0xFFB8F5C9)
+private val TerminalDim = Color(0xFF7D8590)
+
+/** Ícone e cor do card conforme o tipo de comando (energia, Windows, Docker, macOS, Linux). */
+private fun commandLook(command: String): Pair<androidx.compose.ui.graphics.vector.ImageVector, Color> {
+    val c = command.lowercase()
+    val power = listOf("shutdown", "reboot", "poweroff", "suspend", "hibernate", "sleepnow", "setsuspendstate").any { it in c }
+    val color = when {
+        "docker" in c -> Tint.Cyan
+        "pmset" in c -> Tint.Pink
+        listOf("powershell", "shutdown /", "taskkill", "rundll32", ".exe").any { it in c } -> Tint.Blue
+        else -> Tint.Orange
+    }
+    return (if (power) Lucide.Power else Lucide.Terminal) to color
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -242,7 +305,7 @@ fun SshCommandEditScreen(nav: Navigator, id: String?) {
         title = stringResource(if (existing == null) R.string.ssh_add_command else R.string.ssh_edit_command),
         onBack = { nav.back() },
         actions = {
-            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Lucide.Trash2, stringResource(R.string.delete)) }
             TextButton(onClick = {
                 showErrors = true
                 if (!valid) return@TextButton
@@ -285,7 +348,7 @@ fun SshCommandEditScreen(nav: Navigator, id: String?) {
                 singleLine = false, minLines = 3, error = err(cmdErr),
             )
             OutlinedButton(onClick = { showPresets = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.AutoMirrored.Filled.List, null)
+                Icon(Lucide.List, null)
                 Text(stringResource(R.string.ssh_presets_button), Modifier.padding(start = 8.dp))
             }
             InfoText(stringResource(R.string.ssh_info))
@@ -349,24 +412,27 @@ fun SshKeysScreen(nav: Navigator) {
         onBack = { nav.back() },
         fab = {
             FloatingActionButton(onClick = { nav.go(Screen.SshKeyEdit(null)) }) {
-                Icon(Icons.Filled.Add, stringResource(R.string.ssh_add_key))
+                Icon(Lucide.Plus, stringResource(R.string.ssh_add_key))
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             if (state.sshKeys.isEmpty()) EmptyState(stringResource(R.string.ssh_keys_empty), stringResource(R.string.ssh_keys_empty_hint))
-            else LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+            else LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp)) {
                 items(state.sshKeys, key = { it.id }) { k ->
-                    ListItem(
-                        headlineContent = { Text(k.name) },
-                        supportingContent = { Text(k.type.name) },
-                        trailingContent = {
-                            IconButton(onClick = { copyToClipboard(context, k.publicKey, copied) }) {
-                                Icon(Icons.Filled.ContentCopy, stringResource(R.string.ssh_key_copy))
-                            }
-                        },
-                        modifier = Modifier.clickable { nav.go(Screen.SshKeyEdit(k.id)) },
-                    )
+                    ListCard(onClick = { nav.go(Screen.SshKeyEdit(k.id)) }) {
+                        ListItem(
+                            leadingContent = { IconTile(Lucide.KeyRound, Tint.Pink, 44.dp) },
+                            headlineContent = { Text(k.name, style = MaterialTheme.typography.titleMedium) },
+                            supportingContent = { Text(k.type.name) },
+                            trailingContent = {
+                                IconButton(onClick = { copyToClipboard(context, k.publicKey, copied) }) {
+                                    Icon(Lucide.Copy, stringResource(R.string.ssh_key_copy))
+                                }
+                            },
+                            colors = TransparentListColors,
+                        )
+                    }
                 }
             }
         }
@@ -442,7 +508,7 @@ fun SshKeyEditScreen(nav: Navigator, id: String?) {
         title = stringResource(if (existing == null) R.string.ssh_add_key else R.string.ssh_edit_key),
         onBack = { nav.back() },
         actions = {
-            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            if (existing != null) IconButton(onClick = { askDelete = true }) { Icon(Lucide.Trash2, stringResource(R.string.delete)) }
             TextButton(onClick = { save() }, enabled = !working) { Text(stringResource(R.string.save)) }
         },
     ) { padding ->
@@ -483,7 +549,7 @@ fun SshKeyEditScreen(nav: Navigator, id: String?) {
                     }
                 }
                 OutlinedButton(onClick = { copyToClipboard(context, existing.publicKey, copied) }) {
-                    Icon(Icons.Filled.ContentCopy, null)
+                    Icon(Lucide.Copy, null)
                     Text(stringResource(R.string.ssh_key_copy), Modifier.padding(start = 8.dp))
                 }
                 InfoText(stringResource(R.string.ssh_key_authorized_hint))

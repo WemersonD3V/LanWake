@@ -20,6 +20,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -155,17 +158,22 @@ fun AppRoot(nav: Navigator, activity: MainActivity) {
 fun HomeScreen(nav: Navigator) {
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+                val itemColors = NavigationBarItemDefaults.colors(
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                )
                 NavigationBarItem(
-                    selected = nav.homeTab == 0, onClick = { nav.homeTab = 0 },
+                    selected = nav.homeTab == 0, onClick = { nav.homeTab = 0 }, colors = itemColors,
                     icon = { Icon(Lucide.Monitor, null) }, label = { Text(stringResource(R.string.tab_devices)) },
                 )
                 NavigationBarItem(
-                    selected = nav.homeTab == 1, onClick = { nav.homeTab = 1 },
+                    selected = nav.homeTab == 1, onClick = { nav.homeTab = 1 }, colors = itemColors,
                     icon = { Icon(Lucide.Wrench, null) }, label = { Text(stringResource(R.string.tab_tools)) },
                 )
                 NavigationBarItem(
-                    selected = nav.homeTab == 2, onClick = { nav.homeTab = 2 },
+                    selected = nav.homeTab == 2, onClick = { nav.homeTab = 2 }, colors = itemColors,
                     icon = { Icon(Lucide.Settings, null) }, label = { Text(stringResource(R.string.tab_settings)) },
                 )
             }

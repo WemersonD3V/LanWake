@@ -152,7 +152,7 @@ fun PasswordInput(value: String, onChange: (String) -> Unit, label: String, erro
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {
                 Icon(
-                    if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    if (visible) Lucide.EyeOff else Lucide.Eye,
                     stringResource(if (visible) R.string.hide_password else R.string.show_password),
                 )
             }
@@ -167,6 +167,7 @@ fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, enabled
         headlineContent = { Text(title) },
         supportingContent = subtitle?.let { { Text(it) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange, enabled = enabled) },
+        colors = TransparentListColors,
         modifier = Modifier.clickable(enabled = enabled) { onChange(!checked) },
     )
 }
@@ -235,12 +236,12 @@ fun PickerScreen(
 }
 
 @Composable
-fun SectionTitle(text: String) {
+fun SectionTitle(text: String, start: androidx.compose.ui.unit.Dp = 12.dp) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = start, top = 16.dp, bottom = 6.dp),
     )
 }
 
