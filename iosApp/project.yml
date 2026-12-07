@@ -3,7 +3,7 @@ name: LanWake
 options:
   bundleIdPrefix: io.github.lanwake
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "17.0"
 packages:
   Citadel:
     url: https://github.com/orlandos-nl/Citadel
