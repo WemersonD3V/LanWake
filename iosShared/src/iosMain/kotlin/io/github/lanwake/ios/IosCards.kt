@@ -37,6 +37,9 @@ internal fun IosDeviceCard(
     dark: Boolean,
     onEdit: () -> Unit,
     onWake: () -> Unit,
+    canShutdown: Boolean = false,
+    shuttingDown: Boolean = false,
+    onShutdown: () -> Unit = {},
 ) {
     val color = deviceColor(d)
     Surface(
@@ -78,8 +81,9 @@ internal fun IosDeviceCard(
             }
             Spacer(Modifier.height(14.dp))
             val isOn = online == true && !sending
+            Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.fillMaxWidth().height(52.dp).clip(CircleShape)
+                Modifier.weight(1f).height(52.dp).clip(CircleShape)
                     .then(
                         if (isOn) Modifier.background(OnlineGreen.copy(alpha = 0.14f))
                         else Modifier.background(deviceGradient(color))
@@ -104,6 +108,20 @@ internal fun IosDeviceCard(
                         style = MaterialTheme.typography.labelLarge, color = fg,
                     )
                 }
+            }
+            if (canShutdown) {
+                Spacer(Modifier.width(10.dp))
+                val red = Color(0xFFEF4444)
+                Box(
+                    Modifier.size(52.dp).clip(CircleShape)
+                        .background(if (online != false) red.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable(enabled = !shuttingDown, onClick = onShutdown),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (shuttingDown) CircularProgressIndicator(Modifier.size(20.dp), color = red, strokeWidth = 2.dp)
+                    else Icon(Lucide.PowerOff, tr("Desligar", "Shut down"), tint = if (online != false) red else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             }
         }
     }

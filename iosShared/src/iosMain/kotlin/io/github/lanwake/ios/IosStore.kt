@@ -1,6 +1,7 @@
 package io.github.lanwake.ios
 
 import io.github.lanwake.data.Device
+import io.github.lanwake.data.newId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
@@ -13,11 +14,26 @@ import platform.Foundation.preferredLanguages
 enum class IosTheme { SYSTEM, LIGHT, DARK }
 
 @Serializable
+data class IosSshCommand(
+    val id: String = newId(),
+    val title: String,
+    val host: String,
+    val port: Int = 22,
+    val username: String,
+    /** true = chave Ed25519 do app; false = senha (guardada no Keychain). */
+    val useKey: Boolean = false,
+    val command: String,
+)
+
+@Serializable
 data class IosState(
     val devices: List<Device> = emptyList(),
     val theme: IosTheme = IosTheme.SYSTEM,
     val confirmWake: Boolean = false,
     val pingDelaySec: Int = 15,
+    val sshCommands: List<IosSshCommand> = emptyList(),
+    /** "host:porta" -> impressão digital SHA256 confiada. */
+    val knownHosts: Map<String, String> = emptyMap(),
 )
 
 /** Estado salvo em NSUserDefaults como JSON. */

@@ -62,6 +62,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -87,9 +90,11 @@ private val Online = Color(0xFF2E7D32)
 private val Offline = Color(0xFFC62828)
 
 private sealed interface Page {
-    data object Devices : Page
-    data class Edit(val id: String?, val list: DeviceList) : Page
-    data object Settings : Page
+    data object Home : Page
+    data class Edit(val id: String?, val list: DeviceList, val prefillHost: String? = null) : Page
+    data object Scan : Page
+    data class SshEdit(val id: String?) : Page
+    data object SshKey : Page
 }
 
 @Composable
@@ -101,13 +106,45 @@ fun LanWakeIosApp() {
         IosTheme.DARK -> true
     }
     val colors = if (dark) IosDarkColors else IosLightColors
-    var page by remember { mutableStateOf<Page>(Page.Devices) }
+    var page by remember { mutableStateOf<Page>(Page.Home) }
+    var tab by remember { mutableStateOf(0) }
     MaterialTheme(colorScheme = colors, typography = IosTypography, shapes = IosShapes) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (val p = page) {
-                Page.Devices -> DevicesPage(dark, onEdit = { id, l -> page = Page.Edit(id, l) }, onSettings = { page = Page.Settings })
-                is Page.Edit -> EditPage(p.id, p.list, onBack = { page = Page.Devices })
-                Page.Settings -> SettingsPage(onBack = { page = Page.Devices })
+                Page.Home -> Scaffold(
+                    bottomBar = {
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+                            val itemColors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                            )
+                            listOf(
+                                Triple(Lucide.Monitor, tr("Dispositivos", "Devices"), 0),
+                                Triple(Lucide.Terminal, "SSH", 1),
+                                Triple(Lucide.Settings, tr("Ajustes", "Settings"), 2),
+                            ).forEach { (ic, label, i) ->
+                                NavigationBarItem(
+                                    selected = tab == i, onClick = { tab = i }, colors = itemColors,
+                                    icon = { Icon(ic, null) }, label = { Text(label) },
+                                )
+                            }
+                        }
+                    },
+                    contentWindowInsets = WindowInsets(0),
+                ) { padding ->
+                    Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
+                        when (tab) {
+                            0 -> DevicesPage(dark, onEdit = { id, l -> page = Page.Edit(id, l) }, onScan = { page = Page.Scan })
+                            1 -> SshListPage(dark, onEdit = { page = Page.SshEdit(it) }, onKey = { page = Page.SshKey })
+                            else -> SettingsPage(onBack = null)
+                        }
+                    }
+                }
+                is Page.Edit -> EditPage(p.id, p.list, p.prefillHost, onBack = { page = Page.Home })
+                Page.Scan -> ScanPage(dark, onBack = { page = Page.Home }, onAdd = { ip -> page = Page.Edit(null, DeviceList.LAN, ip) })
+                is Page.SshEdit -> SshEditPage(p.id, onBack = { page = Page.Home }, onKey = { page = Page.SshKey })
+                Page.SshKey -> SshKeyPage(onBack = { page = Page.Home })
             }
         }
     }
@@ -124,7 +161,7 @@ private fun Dot(online: Boolean?) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DevicesPage(dark: Boolean, onEdit: (String?, DeviceList) -> Unit, onSettings: () -> Unit) {
+private fun DevicesPage(dark: Boolean, onEdit: (String?, DeviceList) -> Unit, onScan: () -> Unit) {
     val state by IosStore.state.collectAsState()
     val status by IosStatus.status.collectAsState()
     val scope = rememberCoroutineScope()
@@ -146,6 +183,18 @@ private fun DevicesPage(dark: Boolean, onEdit: (String?, DeviceList) -> Unit, on
     LaunchedEffect(Unit) { refreshAll() }
 
     var busy by remember { mutableStateOf(setOf<String>()) }
+    var shuttingDown by remember { mutableStateOf(setOf<String>()) }
+    var shutdownFor by remember { mutableStateOf<Device?>(null) }
+    fun shutdown(d: Device) {
+        val cmd = IosStore.state.value.sshCommands.firstOrNull { it.id == d.shutdownCommandId } ?: return
+        val bridge = IosBridges.ssh ?: return
+        scope.launch {
+            shuttingDown = shuttingDown + d.id
+            val r = bridge.runCommand(cmd)
+            shuttingDown = shuttingDown - d.id
+            snackbar.showSnackbar(sshResultMessage(cmd, r, shutdownOf = d.name))
+        }
+    }
     fun wake(d: Device) {
         scope.launch {
             busy = busy + d.id
@@ -198,7 +247,7 @@ private fun DevicesPage(dark: Boolean, onEdit: (String?, DeviceList) -> Unit, on
                         if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                         else Icon(Lucide.RefreshCw, tr("Atualizar", "Refresh"), tint = Color.White)
                     }
-                    IconButton(onClick = onSettings) { Icon(Lucide.Settings, tr("Configurações", "Settings"), tint = Color.White) }
+                    IconButton(onClick = onScan) { Icon(Lucide.Radar, tr("Varredura da rede", "Network scan"), tint = Color.White) }
                 }
                 Row(
                     Modifier.padding(top = 16.dp, end = 12.dp),
@@ -261,11 +310,25 @@ private fun DevicesPage(dark: Boolean, onEdit: (String?, DeviceList) -> Unit, on
                             dark = dark,
                             onEdit = { onEdit(d.id, d.list) },
                             onWake = { if (IosStore.state.value.confirmWake) confirmFor = d else wake(d) },
+                            canShutdown = IosBridges.ssh != null && state.sshCommands.any { it.id == d.shutdownCommandId },
+                            shuttingDown = d.id in shuttingDown,
+                            onShutdown = { shutdownFor = d },
                         )
                     }
                 }
             }
         }
+    }
+
+    shutdownFor?.let { d ->
+        val cmd = state.sshCommands.firstOrNull { it.id == d.shutdownCommandId }
+        AlertDialog(
+            onDismissRequest = { shutdownFor = null },
+            title = { Text(tr("Desligar ${d.name}?", "Shut down ${d.name}?")) },
+            text = { Text(tr("Isso executa o comando SSH “${cmd?.command ?: ""}”.", "This runs the SSH command “${cmd?.command ?: ""}”.")) },
+            confirmButton = { TextButton(onClick = { shutdownFor = null; shutdown(d) }) { Text(tr("Desligar", "Shut down")) } },
+            dismissButton = { TextButton(onClick = { shutdownFor = null }) { Text(tr("Cancelar", "Cancel")) } },
+        )
     }
 
     confirmFor?.let { d ->
@@ -294,22 +357,23 @@ private fun String.port(): Int? = toIntOrNull()?.takeIf { it in 1..65535 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditPage(id: String?, initialList: DeviceList, onBack: () -> Unit) {
+private fun EditPage(id: String?, initialList: DeviceList, prefillHost: String?, onBack: () -> Unit) {
     val existing = remember { IosStore.state.value.devices.firstOrNull { it.id == id } }
     val defaultBroadcast = remember { IosNet.wifiBroadcast() ?: "255.255.255.255" }
-    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var name by remember { mutableStateOf(existing?.name ?: prefillHost ?: "") }
     var mac by remember { mutableStateOf(existing?.mac ?: "") }
     var list by remember { mutableStateOf(existing?.list ?: initialList) }
     var broadcast by remember { mutableStateOf(existing?.broadcast ?: defaultBroadcast) }
     var wolPort by remember { mutableStateOf((existing?.wolPort ?: 9).toString()) }
     var routerHost by remember { mutableStateOf(existing?.routerHost ?: "") }
     var routerPort by remember { mutableStateOf((existing?.routerPort ?: 9).toString()) }
-    var host by remember { mutableStateOf(existing?.host ?: "") }
+    var host by remember { mutableStateOf(existing?.host ?: prefillHost ?: "") }
     var pingPort by remember { mutableStateOf(existing?.pingPort?.toString() ?: "") }
     var secureOn by remember { mutableStateOf(existing?.secureOn ?: "") }
     var burst by remember { mutableStateOf((existing?.burst ?: 3).toFloat()) }
     var colorIdx by remember { mutableStateOf(existing?.let { deviceColorIndex(it) } ?: (IosStore.state.value.devices.size % DevicePalette.size)) }
     var icon by remember { mutableStateOf(existing?.icon ?: DeviceIcon.PC) }
+    var shutdownId by remember { mutableStateOf(existing?.shutdownCommandId) }
     var showErrors by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
 
@@ -346,6 +410,7 @@ private fun EditPage(id: String?, initialList: DeviceList, onBack: () -> Unit) {
                             burst = burst.toInt(),
                             color = colorIdx,
                             icon = icon,
+                            shutdownCommandId = shutdownId,
                         )
                         IosStore.update { s ->
                             if (existing == null) s.copy(devices = s.devices + d)
@@ -385,6 +450,8 @@ private fun EditPage(id: String?, initialList: DeviceList, onBack: () -> Unit) {
             Field(host, { host = it }, tr("IP ou hostname (status)", "IP or hostname (status)"), placeholder = "192.168.1.10")
             Field(pingPort, { pingPort = it }, tr("Porta do ping (opcional)", "Ping port (optional)"), e("pingPort"), number = true)
             Field(secureOn, { secureOn = it }, tr("Senha SecureOn (opcional)", "SecureOn password (optional)"), e("secureOn"))
+            Text(tr("Desligar pelo SSH", "Shut down via SSH"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            ShutdownCommandPicker(host, shutdownId) { shutdownId = it }
             Text(tr("Pacotes por comando: ${burst.toInt()}", "Packets per wake: ${burst.toInt()}"))
             Slider(value = burst, onValueChange = { burst = it }, valueRange = 1f..10f, steps = 8)
         }
@@ -407,14 +474,14 @@ private fun EditPage(id: String?, initialList: DeviceList, onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsPage(onBack: () -> Unit) {
+private fun SettingsPage(onBack: (() -> Unit)?) {
     val state by IosStore.state.collectAsState()
     var delayValue by remember(state.pingDelaySec) { mutableStateOf(state.pingDelaySec.toFloat()) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(tr("Configurações", "Settings")) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Lucide.ArrowLeft, tr("Voltar", "Back")) } },
+                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Lucide.ArrowLeft, tr("Voltar", "Back")) } },
             )
         },
     ) { padding ->
@@ -451,10 +518,10 @@ private fun SettingsPage(onBack: () -> Unit) {
                 modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp))
             Text(
                 tr(
-                    "LanWake para iOS 1.0.0 — livre e de código aberto (MIT). Esta versão tem dispositivos, Wake-on-LAN e status. " +
-                        "SSH, agendador, monitor, widgets e automações existem só na versão Android por enquanto.",
-                    "LanWake for iOS 1.0.0 — free and open source (MIT). This version has devices, Wake-on-LAN and status. " +
-                        "SSH, scheduler, monitor, widgets and automations are Android-only for now.",
+                    "LanWake para iOS 1.1.0 — livre e de código aberto (MIT). Tem dispositivos, Wake-on-LAN, status, varredura da rede e comandos SSH. " +
+                        "Agendador, monitor, widgets e automações existem só na versão Android por enquanto.",
+                    "LanWake for iOS 1.1.0 — free and open source (MIT). It has devices, Wake-on-LAN, status, network scan and SSH commands. " +
+                        "Scheduler, monitor, widgets and automations are Android-only for now.",
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(16.dp),

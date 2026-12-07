@@ -102,6 +102,47 @@ object IosNet {
 
     fun isOnWifi(): Boolean = wifiBroadcast() != null
 
+    /** IP, prefixo e hosts (até um /24) da rede Wi-Fi (en0). */
+    class WifiSubnet(val ip: String, val prefix: Int, val network: String, val hosts: List<UInt>)
+
+    fun wifiSubnet(): WifiSubnet? = memScoped {
+        val list = allocPointerTo<ifaddrs>()
+        if (getifaddrs(list.ptr) != 0) return null
+        var result: WifiSubnet? = null
+        var cur = list.value
+        while (cur != null) {
+            val ifa = cur.pointed
+            val sa = ifa.ifa_addr
+            if (ifa.ifa_name?.toKString() == "en0" && sa != null && sa.pointed.sa_family.toInt() == AF_INET) {
+                // s_addr está em ordem de rede; converte para inteiro "normal" para fazer contas
+                val ipN = sa.reinterpret<sockaddr_in>().pointed.sin_addr.s_addr
+                val maskN = ifa.ifa_netmask?.reinterpret<sockaddr_in>()?.pointed?.sin_addr?.s_addr ?: 0xFFFFFFu
+                val ip = swap(ipN)
+                val mask = swap(maskN)
+                val prefix = mask.countOneBits()
+                val p = prefix.coerceIn(24, 30)
+                val m = if (p == 0) 0u else (0xFFFFFFFFu shl (32 - p))
+                val net = ip and m
+                val count = (1u shl (32 - p)) - 2u
+                val hosts = (1u..count).map { net + it }.filter { it != ip }.map { swap(it) }
+                result = WifiSubnet(ipString(ipN), prefix, ipString(swap(ip and mask)), hosts)
+            }
+            cur = ifa.ifa_next
+        }
+        freeifaddrs(list.value)
+        result
+    }
+
+    private fun swap(v: UInt): UInt =
+        ((v and 0xFFu) shl 24) or ((v and 0xFF00u) shl 8) or ((v shr 8) and 0xFF00u) or ((v shr 24) and 0xFFu)
+
+    fun addrToString(addr: UInt): String = ipString(addr)
+
+    /** true se o host respondeu em alguma porta comum (varredura). */
+    fun probe(addr: UInt): Boolean = scanPorts.any { tcpAnswers(addr, it, 250) }
+
+    private val scanPorts = listOf(445, 22, 80, 3389, 62078, 139, 443, 8080)
+
     /** Envia [count] datagramas UDP. Retorna a mensagem de erro, ou null se deu certo. */
     private fun sendUdp(host: String, port: Int, data: ByteArray, count: Int): String? {
         val addr = resolve(host) ?: return "host não encontrado: $host"

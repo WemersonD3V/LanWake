@@ -4,12 +4,18 @@ options:
   bundleIdPrefix: io.github.lanwake
   deploymentTarget:
     iOS: "15.0"
+packages:
+  Citadel:
+    url: https://github.com/orlandos-nl/Citadel
+    from: 0.7.0
 targets:
   LanWake:
     type: application
     platform: iOS
     sources:
       - iosApp
+    dependencies:
+      - package: Citadel
     scheme: {}
     info:
       path: iosApp/Info.plist
@@ -27,8 +33,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lanwake.ios
-        MARKETING_VERSION: 1.0.0
-        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 1.1.0
+        CURRENT_PROJECT_VERSION: 2
         TARGETED_DEVICE_FAMILY: "1,2"
         FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../iosShared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
         OTHER_LDFLAGS: [$(inherited), -framework, shared]

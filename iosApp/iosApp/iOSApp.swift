@@ -4,6 +4,11 @@ import shared
 
 @main
 struct LanWakeApp: App {
+    init() {
+        // Registra a ponte SSH (Swift) antes de a interface Kotlin ser criada
+        IosBridges.shared.ssh = SshBridgeImpl()
+    }
+
     var body: some Scene {
         WindowGroup {
             ComposeView().ignoresSafeArea(.all)
